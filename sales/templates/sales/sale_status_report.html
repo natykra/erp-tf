@@ -1,0 +1,83 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title%}Reporte de Estado de Ordenes de Venta{% endblock %}
+
+
+{% block content %}
+<div class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">
+    <h2 class="ext-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">
+        Reporte de Estado de Órdenes de Venta
+    </h2>
+
+    <div class="flex justify-end mb-4">
+        <form method="get" class="flex items-center space-x-2 bg-white px-4 py-2 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-sm font-medium text-gray-700 tracking-widest">Vendedor:</span>
+            <select name="seller" onchange="this.form.submit()" class="text-sm border-gray-300 bg-transparent focus:ring-indigo-500 cursor-pointer">
+                <option value="">Todos</option>
+                {% for s in sellers %}
+                    <option value="{{ s.id }}" {% if selected_seller == s.id %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div class="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-200">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead>
+                <tr>
+                    <th class="px-4 py-4 text-[11px] font-black text-white bg-slate-700 uppercase tracking-wider text-center border-r border-slate-600">Fecha Orden</th>
+                    <th class="px-4 py-4 text-[11px] font-black text-white bg-sky-600 uppercase tracking-wider text-center border-r border-sky-500">Cliente</th>
+                    <th class="px-4 py-4 text-[11px] font-black text-white bg-orange-500 uppercase tracking-wider text-center border-r border-orange-400">Estado</th>
+                    <th class="px-4 py-4 text-[11px] font-black text-white bg-slate-700 uppercase tracking-wider text-center border-r border-slate-600">Imputado</th>
+                    <th class="px-4 py-4 text-[11px] font-black text-white bg-orange-600 uppercase tracking-wider text-center border-r border-orange-500">Enviado</th>
+                    <th class="px-4 py-4 text-[11px] font-black text-white bg-slate-800 uppercase tracking-wider text-center">Monto Total</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-100">
+                {% for item in report_data %}
+                <tr class="hover:bg-blue-50/50 transition-colors clickable-row cursor-pointer" data-url="{% url 'sales:sale_order_detail' item.order.pk %}">
+                    <td class="px-4 py-4 text-center text-sm text-gray-500 font-medium">
+                        {{ item.order.issue_date|date:"d/m/Y" }}
+                    </td>
+                    <td class="px-4 py-4 text-center text-sm font-bold text-gray-800">
+                        {{ item.order.id_customer.legal_name }}
+                    </td>
+                    <td class="px-4 py-4 text-center">
+                        <span class="px-3 py-1 rounded-md text-[10px] font-black uppercase bg-gray-100 text-gray-600 border border-gray-300">
+                            {{ item.order.status.name }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-4 text-center">
+                        {% if item.is_invoiced %}
+                            <span class="text-teal-500 text-xl font-black">✓</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-4 text-center">
+                        {% if item.is_shipped %}
+                            <span class="text-orange-500 text-xl font-black">✓</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-4 text-center text-sm font-black text-gray-900">
+                        {{ item.order.id_customer.currency.symbol }} {{ item.total_amount|floatformat:2 }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const rows = document.querySelectorAll('.clickable-row');
+        rows.forEach(row => {
+            row.addEventListener('click', function() {
+                window.location.href = this.dataset.url;
+            });
+        });
+    });
+</script>
+{% endblock %}

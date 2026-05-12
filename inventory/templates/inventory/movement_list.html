@@ -1,0 +1,142 @@
+{% extends "core/base.html" %}
+
+{% load static %}
+
+{% block title %}Movimientos de Inventario{% endblock %}
+
+{% block content %}
+
+<div class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">
+    <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">Movimientos de Inventario</h2>
+    <div class="mt-4 md:mt-0 space-x-2">
+        <a href="{% url 'inventory:create_movement' %}" class="bg-green-600 text-white text-sm font-semibold py-2 px-6 rounded-lg transition-colors duration-300 hover:bg-green-700">Crear Movimiento de Inventario</a>
+        <a href="{% url 'inventory:stock_list' %}" class="bg-indigo-600 text-white text-sm font-semibold py-2 px-6 rounded-lg transition-colors duration-300 hover:bg-indigo-700">Lista de Stock</a>
+        <a href="{% url 'inventory:inventory_dashboard' %}" class="bg-slate-700 text-white text-sm font-semibold py-2 px-6 rounded-lg transition-colors duration-300 hover:bg-bg-slate-700">Panel de Gestion</a>
+    </div>
+</div>
+
+<div class="mb-6 p-4 border rounded-lg bg-gray-50">
+    <form method="get" action="{% url 'inventory:movement_list' %}" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end"> 
+        <div class="col-span-1">
+            <label class="block text-sm font-medium text-gray-700">Productos</label>
+            <select name="id_material" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                <option value="">Todos</option>
+                {% for mat in materials %}
+                <option value="{{ mat.id_material }}" {% if request.GET.id_material == mat.id_material|stringformat:"s" %}selected{% endif %}>
+                    {{ mat.name }} ({{mat.id_material}})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-span-1">
+            <label class="block text-sm font-medium text-gray-700">Tipo de Movimiento</label>
+            <select name="type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                <option value="">Todos</option>
+                {% for t in mov_types %}
+                <option value="{{ t.id }}" {% if request.GET.type == t.id|stringformat:"s" %}selected{% endif %}>{{t.symbol}}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-span-1">
+            <label class="block text-sm font-medium text-gray-700">Estado</label>
+            <select name="status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                <option value="">Todos</option>
+                {% for s in statuses %}
+                <option value="{{ s.id }}" {% if request.GET.status == s.id|stringformat:"s" %}selected{% endif %}>{{s.name}}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+
+<div class="col-span-1 md:col-span-2 flex items-center space-x-2">
+    <button type="submit" class="bg-[#233b6e] text-white text-sm px-4 py-2 rounded-lg shadow-md hover:bg-[#1a2c53] transition duration-300">Filtrar</button>
+    <a href="{% url 'inventory:movement_list' %}" class="bg-gray-500 text-white text-sm px-4 py-2 rounded-lg shadow-md hover:bg-gray-600 transition-colors duration-300 text-center">Limpiar</a>
+    <a href="?export=csv{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="bg-green-600 text-white text-sm font-semibold py-2 px-4 rounded-lg transition duration-300 hover:bg-green-700">Exportar a CSV</a>
+    <div class="flex flex-col md_flex-row nd:items-center justify-between mb-6 border-b-2 border-gray-400 pb-2">
+        <div class="mt-4 md:mt-0 space-x-2 flex">
+
+        </div>
+    </div>
+    </div>
+</div>   
+</form>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md overflow-x-auto">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Producto</th>
+                <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Id Movimiento</th>
+                <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Fecha</th>
+                <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Cantidad</th>
+                <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Movimiento</th>
+                <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Precio Unitario</th>
+                <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Moneda</th>
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            {% for m in page_obj %}
+            <tr> 
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium text-gray-900">{{m.id_material}}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-xs text-gray-500">{{m.id_inventory_movement}}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">{{m.created_at|date:"Y-m-d"}}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">{{m.quantity}}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">
+                    <span class="px-2 py-1 rounded-full text-xs font-semibold"
+                    {% if m.inventory_status.code == 'ON_HAND' %}bg-green-100 text-green-800
+                    {% elif m.inventory_status.code == 'INCOMING' %}bg-blue-100 text-blue-800
+                    {% else %}bg-gray-100 text-gray-800{% endif %}>
+                    {{ m.inventory_status.name }}
+                </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">{{m.price|floatformat:2}}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">{{m.currency.symbol}}</td>
+            </tr>
+
+        {% empty %}
+        <tr>
+            <td colspan="7" class="px-4 py-4 whitespace-nowrap text-sm text-gray-500 text-center">No hay movimientos en el inventario</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+{% if page_obj.has_other_pages %}
+<div class="flex justify-center mt-6">
+    <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page={{page_obj.previous_page_number}}&id_material={{request.GET.id_material}}&type={{request.GET.type}}" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+            <span class="sr-only">Previous</span>
+            &lsaquo;
+        </a>
+        {% endif %}
+
+        {% for i in page_obj.paginator.page_range %}
+        {% if page_obj.number == i %}
+        <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-gray-200 text-sm font-medium text-gray-700">
+            {{ i }}
+        </span>
+        {% else %}
+        <a href="?page={{ i }}&id_material={{request.GET.id_material}}&type={{request.GET.type}}" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+            {{ i }}
+        </a>
+        {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number}}&id_material={{request.GET.id_material}}&type={{request.GET.type}}" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+            <span class="sr-only">Next</span>
+            &rsaquo;
+        </a>
+        <a href="?page={{ page_obj.paginator.num_page}}&id_material={{request.GET.id_material}}&type={{request.GET.type}}" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+            <span class="sr-only">Last</span>
+            &raquo;
+        </a>
+        {% endif %}
+    </nav>
+</div>
+{% endif %}
+</div>
+
+{% endblock %}

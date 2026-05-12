@@ -1,0 +1,533 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title%}
+{% if is_detail %}
+    Detalle del Pedido de Venta #{{ sale_order.id_sale_order }}
+{% else %}
+    Crear Pedido de Venta
+{% endif %}    
+{% endblock %}
+
+{% block content %}
+
+<h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">Registro de Pedido de Venta</h2>
+
+<div class="max-w-6xl mx-auto bg-white p-8 rounded-lg shadow-md mt-10">
+    <h2 class="text-xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">{% if is_detail and not is_edit%}
+        Detalle de Pedido de Venta #{{ sale_order.id_sale_order }}
+        <span class="text=xl fonr-normal ml-4 text-gray-600">
+            ({{ sale_order.status }})
+        </span>
+        {% elif is_edit %}
+            Editar Pedido de Venta #{{ sale_order.id_sale_order }}
+            <span class="text=xl fonr-normal ml-4 text-gray-600">
+              ({{ sale_order.status }})
+            </span>
+        {% else %}
+            Pedido de Venta
+        {% endif %}
+    </h2>
+
+        <div class="mb-12 px-4 mt-8">
+        <div class="relative flex items-center justify-between w-full">
+            <div class="absolute left-0 top-1/2 w-full h-1 bg-gray-200 -translate-y-1/2"></div>
+        
+            <div class="absolute left-0 top-1/2 h-1 bg-green-500 -translate-y-1/2 transition-all duration-700 
+                {% if sale_order.status.symbol == 'CONFIRMADO' %}w-1/3
+                {% elif sale_order.status.symbol == 'ENVIADO' %}w-2/3
+                {% elif sale_order.status.symbol == 'CERRADO' or sale_order.status.symbol == 'IMPUTADO' %}w-full
+                {% else %}w-0{% endif %}">
+            </div>
+        
+            <div class="relative z-10 flex flex-col items-center">
+                <div class="w-10 h-10 flex items-center justify-center rounded-full bg-green-500 text-white shadow-md border-4 border-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                </div>
+                <span class="mt-2 text-[10px] font-bold text-gray-600 uppercase tracking-tighter">Solicitado</span>
+            </div>
+        
+            <div class="relative z-10 flex flex-col items-center">
+                <div class="w-10 h-10 flex items-center justify-center rounded-full border-4 border-white shadow-md
+                    {% if sale_order.status.symbol == 'CONFIRMADO' or sale_order.status.symbol == 'ENVIADO' or sale_order.status.symbol == 'IMPUTADO' or sale_order.status.symbol == 'CERRADO' %}bg-green-500 text-white{% else %}bg-gray-200 text-gray-400{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <span class="mt-2 text-[10px] font-bold uppercase tracking-tighter {% if sale_order.status.symbol == 'CONFIRMADO' or sale_order.status.symbol == 'IMPUTADO' %}text-green-600{% else %}text-gray-400{% endif %}">Confirmado</span>
+            </div>
+        
+            <div class="relative z-10 flex flex-col items-center">
+                <div class="w-10 h-10 flex items-center justify-center rounded-full border-4 border-white shadow-md
+                    {% if sale_order.status.symbol == 'ENVIADO' or sale_order.status.symbol == 'CERRADO' %}bg-green-500 text-white{% else %}bg-gray-200 text-gray-400{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                </div>
+                <span class="mt-2 text-[10px] font-bold uppercase tracking-tighter {% if sale_order.status.symbol == 'ENVIADO' %}text-green-600{% else %}text-gray-400{% endif %}">Enviado</span>
+            </div>
+        
+            <div class="relative z-10 flex flex-col items-center">
+                <div class="w-10 h-10 flex items-center justify-center rounded-full border-4 border-white shadow-md
+                    {% if sale_order.status.symbol == 'CERRADO' %}bg-blue-600 text-white animate-pulse{% else %}bg-gray-200 text-gray-400{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                </div>
+                <span class="mt-2 text-[10px] font-bold uppercase tracking-tighter {% if sale_order.status.symbol == 'CERRADO' %}text-blue-700{% else %}text-gray-400{% endif %}">Cerrado</span>
+            </div>
+        </div>
+    </div>
+    
+    <form method="post" class="space-y-6" onsubmit="return false";>
+        {% csrf_token %}
+
+        <h3 class="text-l font-semibold text-gray-700 mb-4">Formulario de Registro de Venta</h3>
+        <div class="bg-white p-4 border rounded-xl shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <div class="flex items-center space-x-3">
+                    <label for="customer" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Cliente</label>    
+                    <select name="id_customer" id="customer" required 
+                        {% if is_detail and not is_edit %}disabled{% endif %}
+                        class="flex-grow text-sm font-medium px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none {% if is_detail %}bg-gray-100 cursor-not-allowed{% endif %}">
+                        {% if is_detail or is_edit %}
+                            {% for c in all_customer %}
+                                <option value="{{ c.pk }}" data-seller="{{ c.seller.pk }}" 
+                                {% if c.pk == sale_order.id_customer.pk %}selected{% endif %}>
+                                    {{ c.legal_name }}
+                                </option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="" disabled selected>Seleccione un Cliente</option>
+                            {% for c in all_customer %}
+                                <option value="{{ c.pk }}" data-seller="{{ c.seller.pk}}">
+                                    {{ c.legal_name }}
+                                </option>
+                            {% endfor %} 
+                        {% endif %}
+                    </select>
+                </div>   
+
+                <div class="flex items-center space-x-3">
+                    <label for="delivery_date" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Fecha Solicitud</label>
+                    <input type="date" name="delivery_date" id="delivery_date" required 
+                    class="flex-grow px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 {% if is_detail and not is_edit %}bg-gray-100 cursor-not-allowed{% endif %}"
+                    {% if is_detail and not is_edit %}readonly{% endif %}
+                    value="{{ sale_order.delivery_date|date:'Y-m-d' }}">
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <label for="id_seller" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Vendedor</label>    
+                    <select name="id_seller" id="id_seller" required
+                        {% if is_detail and not is_edit %}disabled{% endif %}
+                        class="flex-grow text-sm font-medium px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none {% if is_detail %}bg-gray-100 cursor-not-allowed{% endif %}">
+                        <option value="" disabled selected>Seleccione un Vendedor</option>
+                        {% for s in all_seller %}
+                            <option value="{{ s.id }}" {% if s.id == sale_order.id_seller.id %}selected{% endif %}>{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>  
+                
+                <div class="flex items-center space-x-3">
+                    <label for="shipping_method" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Forma de Envio</label>    
+                    <select name="shipping_method" id="shipping_method" required 
+                        {% if is_detail and not is_edit %}disabled{% endif %}
+                        class="flex-grow text-sm font-medium px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none {% if is_detail %}bg-gray-100 cursor-not-allowed{% endif %}">    
+                        <option value="" disabled selected>Elija un metodo de envio</option>
+                        {% for sm in all_shipping_method %}
+                            <option value="{{ sm.id }}" {% if sm.id == sale_order.shipping_method.id %}selected{% endif %}>{{ sm.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>   
+                <div class="flex items-center space-x-3">
+                    <label class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Moneda CteCte</label>
+                    <input type="text" id="currency_display" name="currency_display" readonly 
+                        class="flex-grow px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed focus:outline-none"
+                        value="{{ sale_order.id_customer.currency.symbol|default:'' }}">
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <label for="exchange_rate" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Cotizacion USD</label>
+                    <input type="number" step="0.0001" name="exchange_rate" id="exchange_rate" required 
+                    class="flex-grow px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    {% if is_detail and not is_edit %}readonly{% endif %}
+                    value="{{ sale_order.exchange_rate|stringformat:'.2f' }}">
+                </div>
+
+            </div>    
+        </div>
+
+        <input type="hidden" name="sale_order_pk" id="sale_order_pk" value="{% if is_edit %}{{ sale_order.pk }}{% endif %}">
+        <input type="hidden" name="default_currency" id="default_currency_input" value="{{sale_order.id_customer.currency_customer.symbol}}">
+
+        {% if not is_detail or is_edit %}
+            {{ order_lines|json_script:"order-lines-data" }}
+        {% endif %}
+
+        <hr class="my-6">
+
+        <h3 class="text-xl font-normal text-gray-700 mb-4">Datos de la Orden</h3>
+
+        <hr class="my-6">
+        <h3 class="text-xl font-normal text-gray-700 mb-4">Items</h3>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-10">#</th>
+                        <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-40">Linea</th>
+                        <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-60">Producto</th>
+                        <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-24">Cant</th>
+                        <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-24">Precio Unitario</th>
+                        <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-32">Moneda</th>
+                        <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase">Importe</th>
+                        <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-32">IVA</th>
+                        <th class="px-3 py-2"></th>
+                    </tr>
+                </thead>
+                <tbody id="line-items-container" class="bg-white divide-y divide-gray-200">
+                    {% if is_detail and not is_edit %}
+                        {% for line in order_lines %}
+                        <tr id="row_{{ forloop.counter }}" class="hover:bg-gray-50">
+                            <td class="px-3 py-2 text-sm text-gray-500">{{ line.position }}</td>
+                            <td class="px-3 py-2 text-sm text-gray-500">{{ line.id_material.linea.name }}</td>
+                            <td class="px-3 py-2 text-sm text-gray-500">{{line.id_material.name}}</td>
+                            <td class="px-3 py-2 text-center text-sm text-gray-500">{{ line.quantity}}</td>
+                            <td class="px-3 py-2 text-center text-sm text-gray-500">{{ line.unitprice|floatformat:2 }}</td>
+                            <td class="px-3 py-2 text-center text-sm text-gray-500">{{ line.currency.symbol }}</td>
+                            <td class="px-3 py-2 text-center text-sm font-semibold text-gray-700">
+                                {{ line.totalprice|floatformat:2 }}
+                            </td>
+                            <td class="px-3 py-2 text-center text-sm text-gray-500">{{ line.tax_condition.symbol }}</td>
+                            <td class="px-3 py-2"></td>
+                        </tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="flex justify-end mt-6">
+            <div class="flex items-center space-x-8 px-6 py-3 bg-gray-50/50 border-t border-b  border-gray-100 w-full md:w-auto">
+                <div class="flex flex-col items-end">
+                    <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Subtotal:</span>
+                    <span id="order_subtotal" class="text-sm font-medium text-gray-700">
+                        {% if is_detail %}{{ subtotal|floatformat:2 }}{% else %}0.00{% endif %}
+                    </span>
+                </div>
+                <div class="flex flex-col items-end border-l border-gray-200 pl-8">
+                    <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">IVA:</span>
+                    <span id="order_iva" class="text-sm font-medium text-gray-700">
+                        {% if is_detail %}{{ total_iva|floatformat:2 }}{% else %}0.00{% endif %}
+                    </span>
+                </div>
+                <div class="flex flex-col items-end border-l border-gray-200 pl-8">
+                    <span class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Total:</span>
+                    <span id="order_total" class="text-xl font-bold text-[#233b6e]">
+                        {% if is_detail %}{{ total_final|floatformat:2 }}{% else %}0.00{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>  
+
+        {% if not is_detail or is_edit %}
+        <button type="button" id="add-item-btn" class="mt-4 bg-green-500 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-300 hover:bg-green-600">Agregar Item</button>
+        {% endif %}
+
+        <hr class="my-6">
+        
+        <div class="mt-8 flex flex-wrap justify-center gap-4 border-t border-gray-200 pt-6">
+            {% if is_detail and not is_edit %}
+                {% if sale_order.status.symbol != 'CERRADO' and sale_order.status.symbol != 'ENVIADO' and sale_order.status.symbol != 'IMPUTADO' %}
+                <a href="{% url 'sales:sale_order_edit' pk=sale_order.pk %}" 
+                    class="bg-green-600 text-white font-semibold flex items-center justify-center h-11 px-4 rounded-lg duration-300 hover:bg-green-700">
+                    Editar
+                </a>
+                {% endif %}
+                <a href="{% url 'sales:sale_order_list' %}" class="bg-gray-300 text-white font-semibold flex items-center justify-center h-11 px-4 rounded-lg duration-300 hover:bg-gray-400">
+                    Volver
+                </a>
+                {% if sale_order.status.symbol != 'ENVIADO' and sale_order.status.symbol != 'CERRADO' %}
+                <a href="{% url 'sales:sale_delivery_create' so_pk=sale_order.pk %}" class="bg-green-600 text-white font-semibold flex items-center justify-center h-11 px-4 rounded-lg transition-colors duration-300 hover:bg-green-700">
+                    Registrar Envio
+                </a>
+                {% endif %}
+                {% if sale_order.status.symbol != 'IMPUTADO' and sale_order.status.symbol != 'CERRADO' %}
+                <a href="{% url 'sales:sale_invoice_create' so_pk=sale_order.pk %}" class="bg-blue-600 text-white font-semibold flex items-center justify-center h-11 px-4 rounded-lg transition-colors duration-300 hover:bg-blue-700">
+                    Imputar CtaCte
+                </a>
+                {% endif %}
+            {% elif is_edit %}
+                <button type="submit" class="bg-[#233b6e] text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-300 hover:bg-[#1a2c53]">Guardar Cambios</button>
+                <a href="{% url 'sales:sale_order_detail' pk=sale_order.pk %}" class="bg-gray-300 text-white font-semibold  flex items-center justify-center h-11 px-4 rounded-lg transition-colors duration-300 hover:bg-gray-400">
+                    Cancelar
+                </a>
+            {% else %}
+            <a href="{% url 'sales:sale_order_list' %}" class="bg-gray-300 text-gray-800 font-semibold flex items-center justify-center h-11 px-4 rounded-lg transition-colors duration-300 hover:bg-gray-400">Cancelar</a>
+            <button type="submit" class="bg-[#233b6e] text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-300 hover:bg-[#1a2c53]">Registrar Venta</button>
+            {% endif %}
+            {% if is_detail %}
+                    <a href="{% url 'sales:export_sale_order_pdf' sale_order.id %}" 
+                       class="bg-red-600 text-white font-semibold  flex items-center justify-center h-11 px-4 rounded-lg transition-colors duration-300 hover:bg-red-700 ">
+                        <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 2l4 4h-4V4z"/>
+                        </svg>
+                        Imprimir PDF
+                    </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{% endblock content %}
+
+{% block extra_js %}
+
+<script>
+const D = document;
+
+const CONFIG = {
+    isEdit: "{{ is_edit|yesno:'true,false' }}" === "true",
+    isDetail: "{{ is_detail|yesno:'true,false' }}" === "true",
+    urls: {
+        materials: "{% url 'sales:get_materials_by_linea' %}",
+        save: "{% url 'sales:save_sale_order' %}"
+    }
+};
+
+let lineCount = 0;
+let currentCustomerCurrencyId = null;
+
+const fetchMaterialsForSelect = async (lineaId, matSelect, selectedMaterialId=null) => {
+    if (!lineaId) return;
+    matSelect.innerHTML = '<option disabled selected>Cargando...</option>';
+
+    try {
+        const res = await fetch(`${CONFIG.urls.materials}?linea_id=${lineaId}`);
+        const materials = await res.json();
+        matSelect.innerHTML = '<option value="">Seleccione Producto</option>';
+        
+        materials.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = String(m.id);
+            opt.textContent = m.name;
+            opt.dataset.stock = m.stock || 0;
+            opt.dataset.incoming = m.incoming || 0;
+            opt.dataset.price = m.price || 0;
+            if(selectedMaterialId && String(m.id) === String(selectedMaterialId)) opt.selected = true;
+            matSelect.appendChild(opt);
+        });
+        
+        if (selectedMaterialId) {
+            matSelect.dispatchEvent(new Event('change'));
+        }
+    } catch (err) { console.error("Error al cargar materiales:", err); }
+};
+
+function formatNumber(n) {
+    return (parseFloat(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
+}
+
+const createRowHTML = (c) => `
+    <td class="px-3 py-2 text-sm text-gray-500 w-10 align-middle">${c}</td>
+    <td class="px-3 py-2 align-top">
+        <select id="linea_id_${c}" required class="w-full border rounded-md text-sm p-1 h-9 bg-white">
+            <option value="" disabled selected>Seleccione</option>
+            {% for l in all_lineas %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}
+        </select>
+    </td>
+    <td class="px-3 py-2 align-top">
+        <select id="material_select_${c}" required class="w-full border rounded-md text-sm p-1 h-9 bg-white">
+            <option value="" disabled selected>Seleccione Producto</option>
+        </select>
+        <div class="flex space-x-2 mt-1 px-1">
+            <span class="text-[10px] text-blue-600 font-bold">Stock: <span id="stock_qty_${c}">0</span></span>
+            <span class="text-[10px] text-orange-600 font-bold">Camino: <span id="incoming_qty_${c}">0</span></span>
+        </div>
+    </td> 
+    <td class="px-3 py-2 align-top w-24">
+        <input type="number" id="quantity_${c}" required class="w-full border rounded-md text-sm p-1 text-right h-9" min="1">
+        <div class="mt-1 text-right">
+            <span class="text-[10px] text-green-600 font-bold">Disp: <span id="available_qty_${c}">0</span></span>
+        </div>
+    </td>
+    <td class="px-3 py-2 align-top">
+        <input type="number" step="0.01" id="unitprice_${c}" required class="w-full border rounded-md text-sm p-1 text-right h-9">
+    </td>
+    <td class="px-3 py-2 align-top">
+        <select id="currency_${c}" required class="w-full border rounded-md text-sm p-1 h-9 bg-white">
+            {% for curr in all_currencies %}<option value="{{ curr.id }}">{{ curr.symbol }}</option>{% endfor %}
+        </select>
+    </td> 
+    <td class="px-3 py-2 text-right font-bold text-gray-700 align-top pt-3" id="line_total_${c}">0.00</td>
+    <td class="px-3 py-2 align-top">
+        <select id="tax_${c}" required class="w-full border rounded-md text-sm p-1 h-9 bg-white tax-selector">
+            {% for tax in all_tax_conditions %}
+                <option value="{{ tax.id }}" data-percent="{{ tax.value|stringformat:".4f" }}" {% if tax.value == 0 %}selected{% endif %}>
+                    {{ tax.symbol }}
+                </option>
+            {% endfor %}    
+        </select>
+    </td>
+    <td class="px-3 py-2 text-center align-top pt-3">
+        <button type="button" class="remove-item-btn text-red-600 font-bold" data-row-id="${c}">&times;</button>
+    </td>
+`;
+
+const addLine = () => {
+    lineCount++;
+    const container = D.getElementById('line-items-container');
+    const row = D.createElement('tr');
+    row.id = `row_${lineCount}`;
+    row.innerHTML = createRowHTML(lineCount);
+    container.appendChild(row);
+
+    const lS = D.getElementById(`linea_id_${lineCount}`);
+    const mS = D.getElementById(`material_select_${lineCount}`);
+    const qI = D.getElementById(`quantity_${lineCount}`);
+    const pI = D.getElementById(`unitprice_${lineCount}`);
+    const curS = D.getElementById(`currency_${lineCount}`);
+    const tS = D.getElementById(`tax_${lineCount}`);
+    const currentId = lineCount;
+
+    if (currentCustomerCurrencyId) curS.value = currentCustomerCurrencyId;
+
+    lS.addEventListener('change', () => fetchMaterialsForSelect(lS.value, mS));
+
+    mS.addEventListener('change', () => {
+        const opt = mS.selectedOptions[0];
+        if (!opt || !opt.value) return;
+
+        const stock = parseFloat(opt.dataset.stock) || 0;
+        const incoming = parseFloat(opt.dataset.incoming) || 0;
+        const reserved = parseFloat(opt.dataset.reserved) || 0;
+
+        const available = stock + incoming - reserved;
+
+        D.getElementById(`stock_qty_${currentId}`).innerText = stock;
+        D.getElementById(`incoming_qty_${currentId}`).innerText = incoming;
+        D.getElementById(`available_qty_${currentId}`).innerText = available;
+
+        if (!CONFIG.isEdit) pI.value = opt.dataset.price || 0;
+        calcRow();
+        
+    });
+
+    const calcRow = () => {
+        const total = (parseFloat(qI.value) || 0) * (parseFloat(pI.value) || 0);
+        D.getElementById(`line_total_${currentId}`).textContent = total.toFixed(2);
+        updateTotals();
+    };
+
+    [qI, pI, tS, curS].forEach(el => el.addEventListener('input', calcRow));
+    tS.addEventListener('change', calcRow);
+    curS.addEventListener('change', calcRow);
+};
+
+function updateTotals() {
+    let subtotal = 0; let iva = 0;
+    const exchangeRate = parseFloat(D.getElementById('exchange_rate').value) || 1;
+    const customerCurrencySymbol = D.getElementById('currency_display').value;
+    D.querySelectorAll('#line-items-container tr').forEach(row => {
+        const id = row.id.split('_')[1];
+        const lineTotal = parseFloat(D.getElementById(`line_total_${id}`).textContent) || 0;
+        const lineCurrencySymbol = D.getElementById(`currency_${id}`).selectedOptions[0].text
+        const taxSel = D.getElementById(`tax_${id}`);
+        const percent = parseFloat(taxSel.selectedOptions[0]?.dataset.percent) || 0;
+        let convertedTotal = lineTotal;
+
+        if (customerCurrencySymbol.includes('ARS') && lineCurrencySymbol.includes('USD')) {
+            convertedTotal = lineTotal * exchangeRate;
+        } 
+        else if (customerCurrencySymbol.includes('USD') && lineCurrencySymbol.includes('ARS')) {
+            convertedTotal = lineTotal / exchangeRate;
+        }
+        subtotal += convertedTotal;
+        iva += convertedTotal * percent;
+    });
+    D.getElementById('order_subtotal').textContent = formatNumber(subtotal);
+    D.getElementById('order_iva').textContent = formatNumber(iva);
+    D.getElementById('order_total').textContent = formatNumber(subtotal + iva);
+}
+D.getElementById('exchange_rate').addEventListener('input', updateTotals);
+
+async function handleCustomerChange() {
+    const customerId = D.getElementById('customer').value;
+    if (!customerId) return;
+    try {
+        const res = await fetch(`/sales/api/customer/details/${customerId}/`);
+        const data = await res.json();
+        currentCustomerCurrencyId = String(data.currency_id);
+        const display = D.getElementById('currency_display');
+        if (display) display.value = data.currency_symbol || '';
+        if (data.seller_id) D.getElementById('id_seller').value = data.seller_id;
+        D.querySelectorAll('select[id^="currency_"]').forEach(sel => {
+            sel.value = currentCustomerCurrencyId;
+        });
+    } catch (e) { console.error("Error cliente:", e); }
+}
+
+function serialize() {
+    const payload = {
+        sale_order_pk: D.getElementById('sale_order_pk').value,
+        id_customer: D.getElementById('customer').value,
+        id_seller: D.getElementById('id_seller').value,
+        delivery_date: D.getElementById('delivery_date').value,
+        exchange_rate: D.getElementById('exchange_rate').value,
+        shipping_method: D.getElementById('shipping_method').value,
+        lines: []
+    };
+    let isValid = true;
+    D.querySelectorAll('#line-items-container tr').forEach(row => {
+        const id = row.id.split('_')[1];
+        const mId = D.getElementById(`material_select_${id}`).value;
+        const qty = parseFloat(D.getElementById(`quantity_${id}`).value);
+        if (!mId || isNaN(qty) || qty <= 0) isValid = false;
+        payload.lines.push({
+            id_material: mId,
+            quantity: qty,
+            price: parseFloat(D.getElementById(`unitprice_${id}`).value) || 0,
+            currency: D.getElementById(`currency_${id}`).value,
+            tax: D.getElementById(`tax_${id}`).value
+        });
+    });
+    return (isValid && payload.lines.length) ? payload : null;
+}
+
+
+window.addEventListener('load', () => {
+    if (CONFIG.isDetail && !CONFIG.isEdit) return;
+
+    D.getElementById('customer').addEventListener('change', handleCustomerChange);
+    D.getElementById('add-item-btn')?.addEventListener('click', addLine);
+
+    D.querySelector('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = serialize();
+        if (!data) return alert("Completar datos de productos");
+        try {
+            const res = await fetch(CONFIG.urls.save, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': D.querySelector('[name=csrfmiddlewaretoken]').value },
+                body: JSON.stringify(data)
+            });
+            const json = await res.json();
+            if (res.ok) window.location.href = json.redirect_url;
+            else alert("Error: " + json.error);
+        } catch (err) { alert("Error de conexión"); }
+    });
+
+    const initialCustomer = D.getElementById('customer').value;
+    if (initialCustomer) {
+        handleCustomerChange(); 
+    }
+
+    if (!CONFIG.isEdit) {
+        addLine(); 
+    }
+
+    D.getElementById('line-items-container').addEventListener('click', e => {
+        if (e.target.classList.contains('remove-item-btn')) {
+            e.target.closest('tr').remove();
+            updateTotals();
+        }
+    });
+});
+</script>
+{% endblock extra_js %}

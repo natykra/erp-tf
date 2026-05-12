@@ -1,0 +1,116 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Crear Movimiento de Inventario{% endblock %}
+
+{% block content %}
+
+<h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">Control de Inventario</h2>
+
+<div class="max-w-xl mx-auto bg-white p-8 rounded-lg shadow-md mt-10">
+    <h2 class="txt-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">Nueva Entrada de Movimiento</h2>
+
+    {% if messages %}
+    <div class="mb-6">
+        {% for message in messages %}
+            <div class="p-4 rounded-lg shadow-md mb-2 {% if message.tags == 'error' %}bg-red-100 border-l-4 border-red-500 text-red-700{% else %}bg-green-100 border-l-4 border-green-500 text-green-700{% endif %}">
+                <div class="flex items-center">
+                    <span class="font-medium">{{ message }}</span>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="space-y-6" id="inventory-form">
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4 rounded" role="alert">
+            {{form.non_field_errors}}
+        </div>
+        {% endif %}
+        
+        <div class="space-y-4">
+            <div class="flex items-center space-x-4">
+                <label class="block text-xs font-medium text-gray-700 w-1/3">{{ form.movement_type.label }}</label>
+                <div class="w-2/3">
+                    {{ form.movement_type }}
+                </div>
+            </div>
+
+            <div id="row-bulk-upload" class="hidden space-y-4 bg-indigo-50 p-4 rounded-lg border border-indigo-200">
+                <div class="flex flex-col space-y-2">
+                    <label class="block text-xs font-bold text-indigo-700 uppercase">Carga Masiva Stock Inicial</label>
+                    <input type="file" name="csv_file" class="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                    <div class="flex justify-between items-center mt-2">
+                        <p class="text-[10px] text-indigo-500 italic">Formato: id_material; cantidad; costo_USD</p>
+                        <a href="{% url 'inventory:download_template_stock' %}" class="text-[10px] text-indigo-600 underline font-bold">Descargar Template</a>
+                    </div>
+                </div>
+            </div>
+
+            <div id="manual-fields-container" class="space-y-4">
+                {% for field in form %}
+                    {% if field.name != 'movement_type' and field.name != 'target_material' and field.name != 'description' %}
+                    <div class="flex items-center space-x-4">
+                        <label class="block text-xs font-medium text-gray-700 w-1/3">{{ field.label }}</label>
+                        <div class="w-2/3">
+                            {{ field }}
+                            {% if field.errors %}<p class="text-red-500 text-xs mt-1">{{ field.errors.0 }}</p>{% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            <div id="row-target-material" class="flex items-center space-x-4 hidden">
+                <label class="block text-xs font-medium text-gray-700 w-1/3">{{ form.target_material.label }}</label>
+                <div class="w-2/3">{{ form.target_material }}</div>
+            </div>
+
+            <div id="row-description" class="flex items-center space-x-4 hidden">
+                <label class="block text-xs font-medium text-gray-700 w-1/3">{{ form.description.label }}</label>
+                <div class="w-2/3">{{ form.description }}</div>
+            </div>
+        </div>
+
+        <div class="flex justify-end space-x-4">
+            <a href="{% url 'inventory:movement_list' %}" class="bg-gray-300 text-gray-800 font-semibold py-2 px-6 rounded-lg transition-colors duration-300 hover:bg-gray-400">Cancel</a>
+            <button type="submit" class="bg-[#233b6e] text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-300 hover:bg-[#1a2c53]">Confirmar</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const typeSelect = document.getElementById('{{ form.movement_type.id_for_label }}');
+        const bulkRow = document.getElementById('row-bulk-upload');
+        const manualFields = document.getElementById('manual-fields-container');
+        const descRow = document.getElementById('row-description');
+
+        const manualInputs = manualFields.querySelectorAll('input, select, textarea');
+
+        const toggleRows = () => {
+            const val = typeSelect.options[typeSelect.selectedIndex].text.toUpperCase();
+            const isInitial = val.includes("INICIAL") || val.includes("STK_INI") || val.includes("RECUENTO") || val.includes("INI");
+            
+            if (bulkRow) bulkRow.classList.toggle('hidden', !isInitial);
+            if (manualFields) manualFields.classList.toggle('hidden', isInitial);
+
+            manualInputs.forEach(input => {
+                if (isInitial) {
+                    input.removeAttribute('required');
+                } else {
+                }
+            });
+
+            if (descRow) descRow.classList.toggle('hidden', !val.includes("USO_INT") && !val.includes('PERDIDA'));
+        };
+
+        typeSelect.addEventListener('change', toggleRows);
+        toggleRows();
+    });
+</script>
+
+{% endblock %}

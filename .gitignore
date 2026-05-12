@@ -1,0 +1,17 @@
+# Entorno virtual
+venv/
+env/
+
+# Secretos (¡FUNDAMENTAL!)
+.env
+
+# Base de datos (Para que suba vacía)
+*.sqlite3
+
+# Basura de sistema y temporales
+__pycache__/
+*.pyc
+.DS_Store
+
+# Archivos multimedia subidos
+media/

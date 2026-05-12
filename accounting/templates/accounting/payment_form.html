@@ -1,0 +1,293 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title%}Registro de Pago{% endblock %}
+
+{% block content %}
+
+<h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">Registro de Pago</h2>
+
+<div class="flex flex-wrap gap-4 mb-6 border-b-2 border-gray-400 pb-2">
+    <button type="button" id="tab-customer" onclick="switchTab('Customer')" 
+        class="bg-indigo-600 text-white text-sm font-semibold py-2 px-8 rounded-lg shadow-md transition-all duration-300 transform hover:-translate-y-0.5 hover:bg-indigo-700 focus:outline-none">
+        Cobro a Cliente
+    </button>
+    
+    <button type="button" id="tab-supplier" onclick="switchTab('Supplier')" 
+        class="bg-slate-700 text-white text-sm font-semibold py-2 px-8 rounded-lg shadow-md transition-all duration-300 transform hover:-translate-y-0.5 hover:bg-gray-500 focus:outline-none">
+        Pago a Proveedor
+    </button>
+</div>
+
+    <form id="payment-form" class="space-y-6">
+        {% csrf_token %}
+        <input type="hidden" id="payment_type" name="payment_type" value="Customer">
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-gray-50 p-6 border rounded-xl shadow-sm">
+
+            <div class="flex items-center space-x-3">
+                <label class="text-sm font-medium text-gray-700 w-24">Fecha</label>
+                <input type="date" id="date" class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500" required>
+            </div>
+            
+            <div id="div-customer" class="flex items-center space-x-3">
+                <label class="text-sm font-medium text-gray-700 w-24">Cliente</label>
+                <select id="id_customer" onchange="fetchBalance()" class="w-full border-gray-300 rounded-md shadow-sm">
+                    <option value="">Seleccione Cliente...</option>
+                    {% for c in customers %}<option value="{{ c.id_customer }}">{{ c.name }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div id="div-supplier" class="hidden flex items-center space-x-3">
+                <label class="text-sm font-medium text-gray-700 w-24">Proveedor</label>
+                <select id="id_supplier" onchange="fetchBalance()" class="w-full border-gray-300 rounded-md shadow-sm">
+                    <option value="">Seleccione Proveedor...</option>
+                    {% for s in suppliers %}
+                        <option value="{{ s.id_supplier }}">{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex items-center space-x-3">
+                <label class="text-sm font-medium text-gray-700 w-24">Moneda</label>
+                <select id="currency_id" class="w-full border-gray-300 rounded-md shadow-sm">
+                    {% for curr in currencies %}<option value="{{ curr.id }}">{{ curr.symbol }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="flex flex-col" id="div_exchange_rate">
+                <label class="text-sm font-semibold text-gray-700 mb-1">Cotización (1 USD = ? ARS)</label>
+                <input type="number" id="exchange_rate" name="exchange_rate" step="0.000001" value="1.00" 
+                    class="text-sm border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+
+            <div class="flex items-center space-x-3 md:col-span-2">
+                <label class="text-sm font-medium text-gray-700 w-32">Saldo Pendiente</label>
+                <div class="relative flex-grow">
+                    <input type="text" id="current_balance" readonly 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-red-600 font-bold cursor-not-allowed focus:outline-none"
+                        value="0.00">
+                    <span id="balance_currency_symbol" class="absolute right-3 top-2 text-gray-400 text-sm"></span>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="mt-8">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Medios de Pago / Cobro</h3>
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="p-3 text-sm font-bold text-gray-600">Método</th>
+                        <th class="p-3 text-sm font-bold text-gray-600">Detalles (Banco/Nro/Vto)</th>
+                        <th class="p-3 text-sm font-bold text-gray-600">Monto</th>
+                        <th class="p-3"></th>
+                    </tr>
+                </thead>
+                <tbody id="payment-details-body">
+                    </tbody>
+            </table>
+            <button type="button" onclick="addPaymentRow()" class="mt-4 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow transition duration-200">
+                + Agregar Medio de Pago
+            </button>
+        </div>
+
+        <div class="flex justify-end mt-6">
+            <div class="bg-gray-800 text-white p-4 rounded-lg shadow-lg w-64 text-right">
+                <span class="block text-sm text-gray-400">Total General</span>
+                <span id="display-total" class="text-2xl font-bold">$ 0.00</span>
+            </div>
+        </div>
+
+        <div class="flex justify-end space-x-4">
+            <button type="button" onclick="submitPayment()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition duration-200">
+                Confirmar Operación
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+    async function fetchBalance() {
+        const typeInput = document.getElementById('payment_type');
+        if (!typeInput) return;
+
+        const typeValue = typeInput.value; 
+        const entity_type = typeValue.toLowerCase();
+        
+        let entityId = "";
+        if (typeValue === 'Customer') {
+            entityId = document.getElementById('id_customer').value;
+        } else if (typeValue === 'Supplier') {
+            entityId = document.getElementById('id_supplier').value;
+        }
+
+        console.log(`DEBUG JS: Tipo=${entity_type}, ID=${entityId}`);
+
+        const balanceInput = document.getElementById('current_balance');
+        const symbolSpan = document.getElementById('balance_currency_symbol');
+        const currencySelect = document.getElementById('currency_id');
+
+        if (!entityId || entityId === "") {
+            if (balanceInput) balanceInput.value = "0.00";
+            if (symbolSpan) symbolSpan.innerText = "";
+            return;
+        }
+
+        try {
+            const response = await fetch(`/accounting/api/balance/${entity_type}/${entityId}/`);
+            const data = await response.json();
+
+            if (data.success) {
+                balanceInput.value = data.balance.toLocaleString('es-AR', { minimumFractionDigits: 2 });
+                if (symbolSpan) symbolSpan.innerText = data.currency_symbol;
+
+                balanceInput.style.color = data.balance > 0 ? '#dc2626' : '#1f2937';
+
+                if (data.currency_id && currencySelect) {
+                    currencySelect.value = String(data.currency_id);
+                }
+            }
+        } catch (error) {
+            console.error("Error en fetchBalance:", error);
+        }
+    }
+
+    function switchTab(newType) {
+        console.log("Cambiando a:", newType);
+        
+        document.getElementById('payment_type').value = newType;
+
+        const custDiv = document.getElementById('div-customer');
+        const suppDiv = document.getElementById('div-supplier');
+        const custBtn = document.getElementById('tab-customer');
+        const suppBtn = document.getElementById('tab-supplier');
+
+        document.getElementById('id_customer').value = "";
+        document.getElementById('id_supplier').value = "";
+        document.getElementById('current_balance').value = "0.00";
+        if (document.getElementById('balance_currency_symbol')) {
+            document.getElementById('balance_currency_symbol').innerText = "";
+        }
+
+        if (newType === 'Customer') {
+            custDiv.classList.remove('hidden');
+            suppDiv.classList.add('hidden');
+            custBtn.className = "bg-indigo-600 text-white text-sm font-semibold py-2 px-8 rounded-lg shadow-md";
+            suppBtn.className = "bg-slate-700 text-white text-sm font-semibold py-2 px-8 rounded-lg shadow-md";
+        } else {
+            suppDiv.classList.remove('hidden');
+            custDiv.classList.add('hidden');
+            suppBtn.className = "bg-indigo-600 text-white text-sm font-semibold py-2 px-8 rounded-lg shadow-md";
+            custBtn.className = "bg-slate-700 text-white text-sm font-semibold py-2 px-8 rounded-lg shadow-md";
+        }
+
+        fetchBalance();
+    }
+
+    function addPaymentRow() {
+        const tbody = document.getElementById('payment-details-body');
+        const rowId = Date.now();
+        const tr = document.createElement('tr');
+        tr.className = "border-b hover:bg-gray-50 transition";
+        tr.innerHTML = `
+            <td class="p-3">
+                <select onchange="toggleMethodFields(${rowId}, this.value)" class="method-select w-full border-gray-300 rounded-md">
+                    <option value="Cash">Efectivo</option>
+                    <option value="Transfer">Transferencia</option>
+                    <option value="Check">Cheque</option>
+                </select>
+            </td>
+            <td class="p-3">
+                <div id="fields-${rowId}" class="grid grid-cols-1 gap-2">
+                    <span class="text-xs text-gray-400 italic">No requiere detalles</span>
+                </div>
+            </td>
+            <td class="p-3">
+                <input type="number" step="0.01" oninput="updateTotal()" class="amount-input w-full border-gray-300 rounded-md text-right" placeholder="0.00">
+            </td>
+            <td class="p-3 text-center">
+                <button type="button" onclick="this.closest('tr').remove(); updateTotal()" class="text-red-500 hover:text-red-700">✖</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    }
+
+    function toggleMethodFields(id, method) {
+        const container = document.getElementById(`fields-${id}`);
+        if (method === 'Transfer') {
+            container.innerHTML = `<input type="text" placeholder="Banco / Titular" class="bank-info w-full text-sm border-gray-300 rounded-md">`;
+        } else if (method === 'Check') {
+            container.innerHTML = `
+                <input type="text" placeholder="Banco" class="bank-info w-full text-sm border-gray-300 rounded-md mb-1">
+                <input type="text" placeholder="Nro Serie" class="serial-info w-full text-sm border-gray-300 rounded-md mb-1">
+                <input type="date" class="due-date-info w-full text-sm border-gray-300 rounded-md">
+            `;
+        } else {
+            container.innerHTML = `<span class="text-xs text-gray-400 italic">No requiere detalles</span>`;
+        }
+    }
+
+    function updateTotal() {
+        let total = 0;
+        document.querySelectorAll('.amount-input').forEach(input => {
+            total += parseFloat(input.value) || 0;
+        });
+        document.getElementById('display-total').innerText = `$ ${total.toLocaleString('es-AR', {minimumFractionDigits: 2})}`;
+    }
+
+    async function submitPayment() {
+        const submitBtn = document.querySelector('button[onclick="submitPayment()"]');
+        const details = [];
+        document.querySelectorAll('#payment-details-body tr').forEach(row => {
+            details.push({
+                method: row.querySelector('.method-select').value,
+                amount: row.querySelector('.amount-input').value,
+                bank: row.querySelector('.bank-info')?.value || null,
+                serial_number: row.querySelector('.serial-info')?.value || null,
+                due_date: row.querySelector('.due-date-info')?.value || null,
+            });
+        });
+
+        const payload = {
+            payment_type: document.getElementById('payment_type').value,
+            date: document.getElementById('date').value,
+            id_customer: document.getElementById('id_customer').value,
+            id_supplier: document.getElementById('id_supplier').value,
+            currency_id: document.getElementById('currency_id').value,
+            exchange_rate: document.getElementById('exchange_rate').value,
+            total_amount: document.getElementById('display-total').innerText.replace('$ ', '').replace('.', '').replace(',', '.'),
+            details: details
+        };
+
+        function toggleExchangeRate() {
+           const select = document.getElementById('currency_id');
+            const symbol = select.options[select.selectedIndex].getAttribute('data-symbol');
+            const rateInput = document.getElementById('exchange_rate');
+            if (symbol === 'ARS') {
+                rateInput.value = "1.00";
+            }
+        }
+
+        const response = await fetch('/accounting/save_payment/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+            body: JSON.stringify(payload)
+        });
+
+        const resData = await response.json();
+        if (resData.success) {
+            alert("Operación registrada con éxito. ID: " + resData.id_payment);
+            window.location.reload();
+        } else {
+            alert("Error: " + resData.error);
+        }
+    }
+    document.addEventListener("DOMContentLoaded", function () {
+    fetchBalance();
+    });
+</script>
+{% endblock %}
