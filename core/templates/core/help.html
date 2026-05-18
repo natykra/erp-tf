@@ -1,0 +1,186 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Centro de Ayuda - ERP Óptica Global{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto my-6 px-4">
+    <!-- Encabezado Principal -->
+    <div class="bg-gradient-to-r from-[#233b6e] to-[#3b5998] text-white p-8 rounded-t-xl shadow-md">
+        <h1 class="text-3xl font-bold mb-2 flex items-center">
+            <svg class="w-8 h-8 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            Centro de Ayuda y Glosario Técnico
+        </h1>
+        <p class="text-blue-100 text-lg">Guía operativa y definiciones conceptuales del motor de control de gestión.</p>
+    </div>
+
+    <!-- Contenido en bloques -->
+    <div class="bg-white p-8 rounded-b-xl shadow-md space-y-12">
+        
+        <!-- SECCIÓN 1: ESTADOS DE INVENTARIO -->
+        <section>
+            <div class="border-l-4 border-[#233b6e] pl-4 mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">1. Matriz de Estados de Inventario</h2>
+                <p class="text-sm text-gray-500 mt-1">Definiciones oficiales para el seguimiento físico y logístico de materiales.</p>
+            </div>
+            
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200 text-left">
+                    <thead class="bg-gray-50 text-gray-700 text-xs font-semibold uppercase tracking-wider">
+                        <tr>
+                            <th class="px-6 py-4">Estado (DB)</th>
+                            <th class="px-6 py-4">Nombre Comercial</th>
+                            <th class="px-6 py-4">Descripción Operativa</th>
+                            <th class="px-6 py-4">Impacto Financiero / Gestión</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 text-sm text-gray-600">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 font-mono text-[#233b6e] font-bold">ON_HAND</td>
+                            <td class="px-6 py-4 font-medium text-gray-900">Stock Físico Real</td>
+                            <td class="px-6 py-4">Mercadería físicamente presente en las estanterías del depósito disponible para auditoría visual.</td>
+                            <td class="px-6 py-4"><span class="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded">Activo Corriente disponible</span></td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 font-mono text-[#233b6e] font-bold">INCOMING</td>
+                            <td class="px-6 py-4 font-medium text-gray-900">En Tránsito / Pedido</td>
+                            <td class="px-6 py-4">Mercadería ya adquirida mediante una Orden de Compra formalizada, pero que aún no ingresó al depósito.</td>
+                            <td class="px-6 py-4"><span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded">Compromiso de capital / Deuda</span></td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 font-mono text-[#233b6e] font-bold">RESERVED</td>
+                            <td class="px-6 py-4 font-medium text-gray-900">Stock Reservado</td>
+                            <td class="px-6 py-4">Mercadería comprometida para una venta (Nota de Pedido) que ya está asignada pero sigue físicamente en estantería.</td>
+                            <td class="px-6 py-4"><span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-medium rounded">Venta anticipada / No disponible</span></td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 font-mono text-[#233b6e] font-bold">OUTGOING</td>
+                            <td class="px-6 py-4 font-medium text-gray-900">Stock de Salida</td>
+                            <td class="px-6 py-4">Mercadería extraída de la estantería, embalada o en proceso inmediato de despacho final hacia el transporte.</td>
+                            <td class="px-6 py-4"><span class="px-2 py-1 bg-orange-100 text-orange-800 text-xs font-medium rounded">Disminución inminente de stock</span></td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 font-mono text-[#233b6e] font-bold">DELIVERED</td>
+                            <td class="px-6 py-4 font-medium text-gray-900">Stock Entregado</td>
+                            <td class="px-6 py-4">Mercadería entregada de conformidad al cliente. Ya no forma parte de los activos fijos de stock del ERP.</td>
+                            <td class="px-6 py-4"><span class="px-2 py-1 bg-purple-100 text-purple-800 text-xs font-medium rounded">Costo de mercadería vendida (CMV)</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Ecuación de Stock Actuarial -->
+            <div class="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-100 flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-2 md:mb-0">
+                    <h4 class="text-sm font-semibold text-gray-800">Fórmula de Stock Comercial Disponible:</h4>
+                    <p class="text-xs text-gray-500">Mecanismo automático para evitar quiebres de stock y sobreventas en canales comerciales.</p>
+                </div>
+                <div class="bg-white py-2 px-4 rounded border font-mono text-xs md:text-sm text-[#233b6e] font-bold shadow-sm">
+                    Stock Disponible = ON_HAND + INCOMING - RESERVED
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: LÓGICA MULTIMONEDA -->
+        <section>
+            <div class="border-l-4 border-[#233b6e] pl-4 mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">2. Flujo Financiero y Conversión Multimoneda (FX)</h2>
+                <p class="text-sm text-gray-500 mt-1">Cómo administra el ERP los pedidos y la contabilidad bimonetaria (USD / ARS).</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="p-5 border border-gray-100 rounded-lg bg-gray-50/50">
+                    <h3 class="font-semibold text-gray-900 mb-2 flex items-center text-sm">
+                        <span class="w-2 h-2 rounded-full bg-blue-600 mr-2"></span> Moneda Base del Sistema (USD)
+                    </h3>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                        De acuerdo al parámetro <code class="bg-gray-100 px-1 py-0.5 rounded text-xs font-mono text-red-600">BASE_CURRENCY = 'USD'</code> configurado en el núcleo técnico, el balance interno consolida todos sus registros en dólares. Esto preserva la integridad del historial frente a fluctuaciones inflacionarias locales.
+                    </p>
+                </div>
+
+                <div class="p-5 border border-gray-100 rounded-lg bg-gray-50/50">
+                    <h3 class="font-semibold text-gray-900 mb-2 flex items-center text-sm">
+                        <span class="w-2 h-2 rounded-full bg-blue-600 mr-2"></span> Mecanismo de Tipo de Cambio (Exchange Rate)
+                    </h3>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                        Cada documento de venta o compra congela la tasa de cambio (<span class="italic font-medium">Exchange Rate</span>) en su cabecera al momento de crearse. Si el pedido contiene artículos tasados originalmente en pesos, el sistema divide por esa tasa fija para asentar los créditos correspondientes.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: MAPEO CONTABLE -->
+        <section>
+            <div class="border-l-4 border-[#233b6e] pl-4 mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">3. Plan de Cuentas y Mapeo de Transacciones</h2>
+                <p class="text-sm text-gray-500 mt-1">Códigos de imputación automatizados para el Libro Diario (Journal entries).</p>
+            </div>
+
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200 text-left">
+                    <thead class="bg-gray-50 text-gray-700 text-xs font-semibold uppercase tracking-wider">
+                        <tr>
+                            <th class="px-6 py-4">Código Cuenta</th>
+                            <th class="px-6 py-4">Nombre de la Cuenta</th>
+                            <th class="px-6 py-4">Uso en Automatizaciones (Bot / Backend)</th>
+                            <th class="px-6 py-4">Naturaleza</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 text-sm text-gray-600">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 font-mono text-gray-900 font-semibold">1000</td>
+                            <td class="px-6 py-4">Caja Chica / Efectivo</td>
+                            <td class="px-6 py-4">Se debita/acredita cuando el bot registra un pago con el método <span class="font-medium text-gray-800">"Efectivo"</span>.</td>
+                            <td class="px-6 py-4 text-green-700 font-medium">Activo</td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 font-mono text-gray-900 font-semibold">1001</td>
+                            <td class="px-6 py-4">Banco Cuenta Corriente</td>
+                            <td class="px-6 py-4">Imputación automática para transferencias bancarias validadas.</td>
+                            <td class="px-6 py-4 text-green-700 font-medium">Activo</td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 font-mono text-gray-900 font-semibold">1002</td>
+                            <td class="px-6 py-4">Cheques a Depositar</td>
+                            <td class="px-6 py-4">Resguardo temporal de valores diferidos (requiere banco emisor y fecha de cobro).</td>
+                            <td class="px-6 py-4 text-green-700 font-medium">Activo</td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 font-mono text-gray-900 font-semibold">1100</td>
+                            <td class="px-6 py-4">Deudores por Ventas (Clientes)</td>
+                            <td class="px-6 py-4">Refleja el saldo en Cuenta Corriente de los clientes. Se reduce al registrar un cobro exitoso.</td>
+                            <td class="px-6 py-4 text-green-700 font-medium">Activo</td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 font-mono text-gray-900 font-semibold">2000</td>
+                            <td class="px-6 py-4">Proveedores Comerciales</td>
+                            <td class="px-6 py-4">Obligaciones a pagar por compras de materiales. Se debita al asentar un egreso.</td>
+                            <td class="px-6 py-4 text-red-700 font-medium">Pasivo</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: PROCESOS EN SEGUNDO PLANO -->
+        <section class="bg-blue-50/50 p-6 rounded-xl border border-blue-100">
+            <h3 class="text-lg font-bold text-gray-900 mb-2 flex items-center">
+                <svg class="w-5 h-5 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+                </svg>
+                Procesos de Mantenimiento Automatizados
+            </h3>
+            <p class="text-sm text-gray-600 leading-relaxed mb-4">
+                El sistema ejecuta tareas asincrónicas en segundo plano (<span class="italic font-medium">Background Threads</span>) gatilladas por el ingreso al Dashboard para mantener el ERP optimizado sin degradar la experiencia de usuario:
+            </p>
+            <ul class="list-disc list-inside text-sm text-gray-600 space-y-2 pl-2">
+                <li><strong class="text-gray-800">Sincronización cambiaria:</strong> Descarga y actualiza de manera segura las cotizaciones de divisas extranjeras contra las APIs configuradas.</li>
+                <li><strong class="text-gray-800">Cierre de Stock Diario:</strong> Consolida los movimientos logísticos para emitir reportes de inventario estables al cierre de cada jornada.</li>
+            </ul>
+        </section>
+
+    </div>
+</div>
+{% endblock %}

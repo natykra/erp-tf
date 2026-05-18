@@ -3,5 +3,6 @@ from . import views
 
 urlpatterns = [
     path('dashboard/',views.dashboard_view, name = 'dashboard'),
+    path('ayuda/', views.help_view, name='help'),
 ]
 

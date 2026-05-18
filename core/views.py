@@ -112,3 +112,8 @@ def update_exchange_rates_background():
     
     except Exception as e:
         print(f"Error updating exchange rates: {e}")
+
+@login_required
+def help_view(request):
+    """Renderiza el Centro de Ayuda y Glosario Operativo de la plataforma"""
+    return render(request, 'core/help.html')
