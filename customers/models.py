@@ -39,6 +39,8 @@ class Customer(models.Model):
     max_credit_amount = models.DecimalField(max_digits=19, decimal_places=2, default=0.00, verbose_name='Credit Limit')
 
     seller = models.ForeignKey(Seller, on_delete=models.PROTECT, verbose_name='Seller')
+    
+    initial_balance = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name='Saldo Inicial')
 
     status = models.ForeignKey(Status,default=1, on_delete=models.PROTECT, verbose_name='Status')
 

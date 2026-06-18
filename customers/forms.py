@@ -7,7 +7,7 @@ class CustomerForm(forms.ModelForm):
         model = Customer
         fields = ['id_customer', 'legal_name', 'name', 'tax_id', 'country', 'state_province', 'city', 
                   'address', 'zip_code', 'phone', 'contact_name', 'contact_role','category', 'currency',
-                   'seller', 'status']
+                   'seller', 'initial_balance', 'status']
         
 class CsvUploadForm(forms.Form):
     csv_file=forms.FileField(

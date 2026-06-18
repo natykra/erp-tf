@@ -316,6 +316,11 @@ def customer_bulk_create(request):
                     })
                     continue
                 
+                balance_value = form_data.get('initial_balance', '0.00').strip()
+                try:
+                    form_data['initial_balance'] = Decimal(balance_value)
+                except:
+                    form_data['initial_balance'] = Decimal('0.00')
 
                 form = CustomerForm(form_data)
 
@@ -366,7 +371,7 @@ def download_template_customers(request):
 
     header_fields = ['name', 'legal_name', 'tax_id', 'country', 'state_province', 'zip_code', 
                      'contact_name', 'contact_role', 'category', 'currency',
-                    'seller', 'status']
+                    'seller', 'status', 'initial_balance']
     
     response = HttpResponse(content_type = 'text/csv')
     response['Content-Disposition'] = 'attachment; filename="clientes_template.csv"'
@@ -392,7 +397,7 @@ def customer_account_detail(request, customer_id):
     old_invoices = SaleInvoice.objects.filter(id_sale_order__id_customer=customer, invoice_date__lt=filter_limit)
     old_payments = Payment.objects.filter(id_customer=customer, payment_type='Customer', payment_date__lt=filter_limit)
 
-    initial_balance_value = Decimal('0.00') 
+    initial_balance_value = customer.initial_balance
     for inv in old_invoices:
         rate = Decimal(str(inv.id_sale_order.exchange_rate)) if inv.currency_invoice != target_currency else Decimal('1.0')
         initial_balance_value += Decimal(str(inv.total_amount)) * rate
@@ -502,7 +507,7 @@ def export_customer_account_pdf(request, customer_pk):
         payment_date__lt=filter_limit
     )
 
-    initial_balance = Decimal('0.00') 
+    initial_balance = customer.initial_balance
     for inv in old_invoices:
         rate = Decimal(str(inv.id_sale_order.exchange_rate)) if inv.currency_invoice != target_currency else Decimal('1.0')
         initial_balance += Decimal(str(inv.total_amount)) * rate

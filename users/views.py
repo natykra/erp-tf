@@ -7,7 +7,7 @@ from .models import UserRole, Role
 
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect('dashboard')
+        return redirect('core:dashboard')
     
     if request.method == 'POST':
 
@@ -18,7 +18,7 @@ def login_view(request):
             user = authenticate(username=username, password=password)
             if user is not None:
                 login(request,user)
-                return redirect('dashboard')
+                return redirect('core:dashboard')
             else:
                 messages.error(request, 'Invalid username or password.')
 
