@@ -8,7 +8,7 @@
 
 <div class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">
     <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">Lista de Stock</h2>
-    <div class="mt-4 md:mt-0 space-x-2">
+    <div> class="mt-4 md:mt-0 space-x-2">
         <a href="{% url 'inventory:create_movement' %}" class="bg-green-600 text-white text-sm font-semibold py-2 px-6 rounded-lg transition-colors duration-300 hover:bg-green-700">Crear Movimiento de Inventario</a>
         <a href="{% url 'inventory:movement_list' %}" class="bg-indigo-600 text-white text-sm font-semibold py-2 px-6 rounded-lg transition-colors duration-300 hover:bg-indigo-700">Movimientos de Inventario</a>
     </div>
@@ -16,7 +16,7 @@
 
 <div class="mb-8 bg-white p-6 rounded-xl shadow-md border border-gray-200">
     <div class="flex flex-col items-center justify-center mb-6 text-center">
-        <h3 class="text-sm font-black text-gray-700 uppercase tracking-widest mb-3">Estado de Inventario</h3>     
+        <h3 class="text-sm font-black text-gray-700 uppercase tracking-widest mb-3">Estado de Inventario</h3>
         <span class="text-[10px] font-bold py-1 px-4 bg-red-50 rounded-full text-red-600 inline-block ring-1 ring-red-100">Requiere Reposicion</span>
     </div>
     <div class="h-64 w-full">
@@ -71,8 +71,8 @@
                     <option value="{{ m.id_material }}" {% if request.GET.material  == m.id_material|stringformat:"s" %}selected{% endif %}>
                         {{ m.name }} ({{ m.id_material }})
                     </option>
-                {% endfor %}    
-            </select>              
+                {% endfor %}
+            </select>
         </div>
         <div class="col-span-1">
             <label class="block text-sm font-medium text-gray-700">Estado de Stock</label>
@@ -93,7 +93,7 @@
         </div>
     </div>
     </div>
-</div>   
+</div>
 </form>
 </div>
 
@@ -118,7 +118,7 @@
                 <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">{{s.avg_price_usd|floatformat:4}}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">{{s.total_value_usd|floatformat:2}}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">{{s.date|date:"Y-m-d"}}</td>
-                 
+
             </tr>
 
         {% empty %}
@@ -179,13 +179,13 @@
         const sThresh = document.getElementById('chart-thresholds-data');
 
         if (!sLabels || !sValues || !sThresh ) return;
-        
+
         const rawLabels = JSON.parse(sLabels.textContent);
         const rawValues = JSON.parse(sValues.textContent);
         const rawThresholds = JSON.parse(sThresh.textContent);
 
         if (rawLabels.length === 0) return;
-        
+
         const combined = rawLabels.map((l, i) => ({
             label: l,
             value: rawValues[i] || 0,
@@ -232,7 +232,7 @@
                     }
                 }
             }
-        });    
+        });
     });
 </script>
 

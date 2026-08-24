@@ -21,7 +21,7 @@ class SaleStatus(models.Model):
 
     def __str__(self):
         return self.symbol
-    
+
 class TaxCondition(models.Model):
 
     name = models.CharField(max_length=200, verbose_name="Name")
@@ -38,7 +38,7 @@ class TaxCondition(models.Model):
 
     def __str__(self):
         return self.symbol
-    
+
 class ShippingMethod(models.Model):
     name = models.CharField(max_length=100, verbose_name="Name")
     symbol = models.CharField(max_length=50, blank=True, verbose_name="Symbol")
@@ -60,14 +60,14 @@ class SaleOrder(models.Model):
     id_customer = models.ForeignKey(Customer,on_delete=models.PROTECT, verbose_name="Customer")
     issue_date = models.DateField(auto_now_add=True)
     id_seller = models.ForeignKey(Seller, on_delete=models.PROTECT, verbose_name="Seller")
-    
+
     exchange_rate = models.DecimalField(max_digits=10, decimal_places=6, default=1.0, verbose_name="FX")
 
     status = models.ForeignKey(SaleStatus, default=1, on_delete=models.PROTECT, verbose_name="Status")
 
     delivery_date = models.DateField(verbose_name='Delivery Date')
     shipping_method = models.ForeignKey(ShippingMethod, on_delete=models.PROTECT, null=True, verbose_name="Shipping Method")
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -77,7 +77,7 @@ class SaleOrder(models.Model):
         verbose_name_plural="Sale Orders"
     def __str__(self):
         return self.id_sale_order
-    
+
 class LinesSaleOrder(models.Model):
 
     id_sale_order_line = models.CharField(max_length=10, verbose_name="ID Sale Order Line")
@@ -92,7 +92,7 @@ class LinesSaleOrder(models.Model):
     tax_condition = models.ForeignKey(TaxCondition, on_delete=models.PROTECT, verbose_name="Tax Condition", default=1)
 
     inventory_movement_ref = models.CharField(max_length=10, blank=True, null=True, verbose_name="Inventory Movement ID")
-
+    cost_usd = models.DecimalField(max_digits=19,decimal_places=6,default=0,verbose_name="Unit Cost USD")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -104,15 +104,15 @@ class LinesSaleOrder(models.Model):
     @property
     def unitprice(self):
         return self.price.quantize(Decimal('0.01'))
-    
+
     @property
     def totalprice(self):
-        total = self.price * self.quantity 
+        total = self.price * self.quantity
         return total.quantize(Decimal('0.01'))
 
     def __str__(self):
         return self.id_sale_order_line
-    
+
 class SaleSentStatus(models.Model):
 
     name = models.CharField(max_length=200, verbose_name="Name")
@@ -136,7 +136,7 @@ class SaleDelivery(models.Model):
     delivery_date = models.DateField(verbose_name="Delivery Date")
 
     status = models.ForeignKey(SaleSentStatus, default=1, on_delete=models.PROTECT, verbose_name="Status")
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -147,8 +147,8 @@ class SaleDelivery(models.Model):
 
     def __str__(self):
         return self.id_sales_delivery
-    
-class LinesSalesDelivery(models.Model): 
+
+class LinesSalesDelivery(models.Model):
 
     id_sales_delivery_line = models.CharField(max_length=10, verbose_name="ID Sales Delivery Line")
     id_sales_delivery = models.ForeignKey(SaleDelivery, default=1, on_delete=models.PROTECT, verbose_name="Sale Delivery", related_name="lines")
@@ -156,7 +156,7 @@ class LinesSalesDelivery(models.Model):
     id_material = models.ForeignKey(Material, default=1, on_delete=models.PROTECT, verbose_name="Material")
     sent_quantity = models.IntegerField(default=0, verbose_name="Sent Quantity")
     inventory_movement_ref = models.CharField(max_length=10, blank=True, null=True, verbose_name="Inventory Movement ID")
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -167,7 +167,7 @@ class LinesSalesDelivery(models.Model):
 
     def __str__(self):
         return self.id_sales_delivery_line
-    
+
 class SaleInvoice(models.Model):
 
     id_invoice = models.CharField(max_length=10, verbose_name="ID Sale Invoice")
@@ -175,7 +175,7 @@ class SaleInvoice(models.Model):
     invoice_date = models.DateField(auto_now_add=True, verbose_name="Inovice Date")
     total_amount = models.FloatField(verbose_name='Total Amount', default=0.0)
     currency_invoice = models.ForeignKey(Currency, on_delete=models.PROTECT, verbose_name="Currency")
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -186,8 +186,8 @@ class SaleInvoice(models.Model):
 
     def __str__(self):
         return self.id_invoice
-    
-class LinesSaleInovice(models.Model): 
+
+class LinesSaleInovice(models.Model):
 
     id_invoice_line = models.CharField(max_length=10, verbose_name="ID Invoice Line")
     id_sale_invoice = models.ForeignKey(SaleInvoice, on_delete=models.PROTECT, verbose_name="Sale Invoice", related_name="lines")
@@ -195,7 +195,7 @@ class LinesSaleInovice(models.Model):
     price = models.FloatField(verbose_name="Unit Price")
     currency_invoice_line = models.ForeignKey(Currency, on_delete=models.PROTECT, verbose_name="Currency")
     quantity = models.IntegerField(verbose_name="Invoiced Quantity")
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -206,4 +206,4 @@ class LinesSaleInovice(models.Model):
 
     def __str__(self):
         return self.id_invoice_line
-    
+

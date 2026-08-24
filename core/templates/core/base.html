@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width-device.width, initial-scale=1.0">
+    <meta name="viewport" content="width=device.width, initial-scale=1.0">
     <title>{% block title %}ERP Optica Global{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
@@ -50,7 +50,7 @@
                     </div>
                 </div>
             </div>
-    
+
             <div class="hamburger-menu space-y-2 md:hidden cursor-pointer" id="hamburger-btn">
                 <span></span>
                 <span></span>
@@ -69,7 +69,7 @@
     </nav>
 
     <main class="container mx-auto p-3">
-        {% block content %} 
+        {% block content %}
 
         {% endblock content %}
     </main>
@@ -82,7 +82,7 @@
         window.formatCurrency = function(value) {
             const num = parseFloat(value);
             if (isNaN(num)) return value;
-            
+
             return new Intl.NumberFormat('en-US', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2

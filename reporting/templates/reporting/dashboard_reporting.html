@@ -20,9 +20,9 @@
                 {% for r in reporte_anual_list %}
                 <tr class="hover:bg-gray-50">
                     <td class="p-3 border font-semibold">{{ r.year|stringformat:"i" }}</td>
-                    <td class="p-3 border text-red-600 font-medium">U$D{{ r.costos_usd|floatformat:2 }}</td>
-                    <td class="p-3 border text-green-600 font-medium">U$D{{ r.ingresos_usd|floatformat:2 }}</td>
-                    <td class="p-3 border font-bold text-gray-800">U$D{{ r.ganancia|floatformat:2 }}</td>
+                    <td class="p-3 border text-red-600 font-medium">USD{{ r.costos_usd|floatformat:2 }}</td>
+                    <td class="p-3 border text-green-600 font-medium">USD{{ r.ingresos_usd|floatformat:2 }}</td>
+                    <td class="p-3 border text-green-600 font-medium">USD{{ r.ganancia|floatformat:2 }}</td>
                     <td class="p-3 border">
                         <span class="px-2 py-1 rounded-full text-sm {% if r.margen > 20 %}bg-green-100 text-green-800{% else %}bg-yellow-100 text-yellow-800{% endif %}">
                             {{ r.margen|floatformat:1 }}%
@@ -58,7 +58,7 @@
                     <tr>
                         <td class="p-2 font-semibold border bg-gray-50">{{ fila.mes_nombre }}</td>
                         {% for m in fila.vendedores %}
-                        <td class="p-2 text-right border text-indigo-600">U$D {{ m.ganancia|floatformat:0 }}</td>
+                        <td class="p-2 text-right border text-indigo-600">USD {{ m.ganancia|floatformat:0 }}</td>
                         {% endfor %}
                     </tr>
                     {% endfor %}
@@ -82,7 +82,7 @@
                     <tr>
                         <td class="p-2 font-semibold border bg-gray-50">{{ fila.mes_nombre }}</td>
                         {% for m in fila.vendedores %}
-                        <td class="p-2 text-right border text-green-600">U$D {{ m.venta|floatformat:0 }}</td>
+                        <td class="p-2 text-right border text-green-600">USD {{ m.venta|floatformat:0 }}</td>
                         {% endfor %}
                     </tr>
                     {% endfor %}
@@ -105,10 +105,10 @@
                     {% for c in ranking_clientes %}
                     <tr class="border-b hover:bg-gray-50">
                         <td class="p-2">
-                            <div class="font-medium text-sm">{{ c.name }}</div>
+                            <div class="font-medium text-sm">{{ c.cliente_nombre }}</div>
                             <div class="text-xs text-gray-400">{{ c.vendedor_asignado }}</div>
                         </td>
-                        <td class="p-2 text-right font-medium text-green-600">U$D {{ c.ganancia_total_usd|floatformat:2 }}</td>
+                        <td class="p-2 text-right font-medium text-green-600">USD {{ c.ganancia_total_usd|floatformat:2 }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -116,11 +116,11 @@
         </div>
 
         <div class="bg-white p-6 rounded-xl shadow-md">
-            <h2 class="text-base font-bold mb-4 text-indigo-700 italic">Top 10 Materiales</h2>
+            <h2 class="text-base font-bold mb-4 text-indigo-700 italic">Top 10 Armazones</h2>
             <table class="w-full text-left">
                 <thead>
                     <tr class="border-b-2">
-                        <th class="p-2 text-gray-600 text-[15px]">Material</th>
+                        <th class="p-2 text-gray-600 text-[15px]">Armazon</th>
                         <th class="p-2 text-right text-gray-600 text-[15px]">Ganancia USD</th>
                     </tr>
                 </thead>
@@ -128,10 +128,10 @@
                     {% for m in ranking_materiales %}
                     <tr class="border-b hover:bg-gray-50">
                         <td class="p-2">
-                            <div class="font-medium text-sm">{{ m.name }}</div>
-                            <div class="text-xs text-gray-400">{{ m.linea.name }}</div>
+                            <div class="font-medium text-sm">{{ m.material_codigo }}</div>
+                            <div class="text-xs text-gray-400">{{ m.material_nombre }}</div>
                         </td>
-                        <td class="p-2 text-right font-medium text-blue-600">U$D {{ m.ganancia_total_usd|floatformat:2 }}</td>
+                        <td class="p-2 text-right font-medium text-blue-600">USD {{ m.ganancia_total_usd|floatformat:2 }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -176,7 +176,7 @@
                     y: {
                         beginAtZero: true,
                         ticks: {
-                            callback: function(value) { return 'U$D' + value.toLocaleString(); }
+                            callback: function(value) { return 'USD' + value.toLocaleString(); }
                         }
                     }
                 }

@@ -29,6 +29,22 @@ from .forms import CustomerForm, CsvUploadForm
 
 from users.models import UserRole
 
+def convert_currency(amount, from_currency, to_currency, exchange_rate):
+    amount = Decimal(str(amount))
+    exchange_rate = Decimal(str(exchange_rate))
+
+    if from_currency == to_currency:
+        return amount
+
+    # USD -> ARS
+    if from_currency.symbol == 'USD' and to_currency.symbol == 'ARS':
+        return amount * exchange_rate
+
+    # ARS -> USD
+    if from_currency.symbol == 'ARS' and to_currency.symbol == 'USD':
+        return amount / exchange_rate
+
+    return amount
 
 @login_required
 def customers_list(request):
@@ -37,7 +53,7 @@ def customers_list(request):
 
     if max_permission == 0:
         return redirect('dashboard')
-    
+
     customers_list = Customer.objects.all()
 
     id_customer = request.GET.get('id_customer')
@@ -61,7 +77,7 @@ def customers_list(request):
             customers_list = customers_list.filter(status=status_obj)
         except Status.DoesNotExist:
             customers_list = customers_list.none()
-    
+
     if request.GET.get('export') == 'csv':
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = 'attachment; filename="clientes.csv"'
@@ -71,7 +87,7 @@ def customers_list(request):
 
         writer.writerow(['ID Customer','Name','Legal Name','Tax_ID','Country','State/Province','Zip Code',
                          'Contact name', 'Contact role', 'Category', 'Currency', 'Seller', 'Status',
-                        'Created_By','Created_At','Udpated_At'])
+                        'Initial_Balance', 'Created_By','Created_At','Udpated_At'])
 
         for customer in customers_list:
             writer.writerow([
@@ -88,12 +104,13 @@ def customers_list(request):
                 customer.currency,
                 customer.seller,
                 customer.status,
+                customer.initial_balance,
                 customer.created_by.username if customer.created_by else 'N/A',
                 customer.created_at.strftime('%Y-%m-%d %H:%M:%S'),
                 customer.updated_at.strftime('%Y-%m-%d %H:%M:%S'),
             ])
         return response
-            
+
 
     paginator = Paginator(customers_list,10)
     page_number = request.GET.get('page')
@@ -114,7 +131,7 @@ def customers_list(request):
         'all_statuses': all_statuses,
         'all_seller': all_seller,
         'permissions': {'customers': max_permission},
-    }  
+    }
 
     return render(request, 'customers/customers_list.html', context)
 
@@ -128,9 +145,19 @@ def customer_create(request):
         return redirect('customers')
     if max_permission == 0:
         return redirect('dashboard')
-    
+
     if request.method == 'POST':
-        form = CustomerForm(request.POST)
+        data = request.POST.copy()
+
+        if not data.get('id_customer'):
+            last_customer = Customer.objects.all().order_by('id_customer').last()
+            match = re.search(r'\d+', last_customer.id_customer) if last_customer else None
+            data['id_customer'] = f"CR-{int(match.group()) + 1:03d}" if match else "CR-001"
+
+        if not data.get('initial_balance'):
+            data['initial_balance'] = '0.00'
+
+        form = CustomerForm(data)
         if form.is_valid():
 
             customer = form.save(commit=False)
@@ -138,10 +165,15 @@ def customer_create(request):
             customer.save()
 
             return redirect('customers:customers_list')
+
+        else:
+            print(f"DEBUG ERRORES: {form.errors}")
+            return render(request, 'customers/customer_form.html', {'form': form})
+
     else:
-        
+
         last_customer = Customer.objects.all().order_by('id_customer').last()
-        
+
         if last_customer and last_customer.id_customer:
             match = re.search(r'\d+', last_customer.id_customer)
             if match:
@@ -155,48 +187,61 @@ def customer_create(request):
         form = CustomerForm(initial={'id_customer': suggested_id})
 
     return render (request, 'customers/customer_form.html', {'form': form})
-    
+
 @login_required
-def customer_edit(request,pk):
+def customer_edit(request, pk):
 
-    customer = get_object_or_404(Customer,pk=pk)
+    customer = get_object_or_404(Customer, pk=pk)
 
-    max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__customers'))['max_permission'] or 0
+    max_permission = UserRole.objects.filter(
+        user_id=request.user
+    ).aggregate(
+        max_permission=models.Max('role__customers')
+    )['max_permission'] or 0
 
     if max_permission == 1:
-        return redirect('customers')
+        return redirect('customers:customers_list')
+
     if max_permission == 0:
         return redirect('dashboard')
-    
+
     if request.method == 'POST':
-        form = CustomerForm(request.POST, instance=customer)
+        data = request.POST.copy()
+
+        if not data.get('id_customer'):
+            data['id_customer'] = customer.id_customer
+
+        form = CustomerForm(data, instance=customer)
+
         if form.is_valid():
             form.save()
+            messages.success(request, 'Cliente actualizado correctamente.')
             return redirect('customers:customers_list')
+
     else:
         form = CustomerForm(instance=customer)
 
     context = {
-        'form':form,
-        'customer': customer, 
+        'form': form,
+        'customer': customer,
     }
 
     return render(request, 'customers/customer_form.html', context)
 
 @login_required
 def customer_delete(request,pk):
-    
+
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__customers'))['max_permission'] or 0
 
     if max_permission > 2:
         return redirect('customers:customers_list')
-    
+
     customer = get_object_or_404(Customer,pk=pk)
 
     if request.method == 'POST':
         customer.delete()
         return redirect('customers:customers_list')
-    
+
     return redirect('customers:customers_list')
 
 
@@ -214,7 +259,7 @@ def customer_bulk_create(request):
         if form.is_valid():
             csv_file = request.FILES['csv_file']
 
-            status_map = {s.name.strip().lower(): s for s in Status.objects.all()}        
+            status_map = {s.name.strip().lower(): s for s in Status.objects.all()}
             country_map = {c.symbol.strip().lower(): c for c in Country.objects.all()}
             country_map.update({c.name.strip().lower(): c for c in Country.objects.all()})
             currency_map = {curr.symbol.strip().lower(): curr for curr in Currency.objects.all()}
@@ -230,17 +275,17 @@ def customer_bulk_create(request):
                     data_set = csv_file.read().decode('ISO-8859-1')
                 except Exception as e:
                     return render(request, 'customers/customer_bulk_upload.html', {'form':form})
-                
+
             io_string = io.StringIO(data_set)
             first_line = io_string.readline()
             dialect = ';' if ';' in first_line else ','
             io_string.seek(0)
-            
+
             reader = csv.DictReader(io_string, delimiter=dialect)
 
             if reader.fieldnames:
                 reader.fieldnames = [fn.strip().lower().replace('\ufeff', '').replace('"', '') for fn in reader.fieldnames]
-                
+
                 cleaned_fieldnames = [key.strip().lower() for key in reader.fieldnames]
                 reader.fieldnames = cleaned_fieldnames
 
@@ -315,7 +360,7 @@ def customer_bulk_create(request):
                         'errors': {'status':f'Status "{status_value}" not found or invalid.'}
                     })
                     continue
-                
+
                 balance_value = form_data.get('initial_balance', '0.00').strip()
                 try:
                     form_data['initial_balance'] = Decimal(balance_value)
@@ -358,9 +403,9 @@ def customer_bulk_create(request):
             }
 
             return render(request, 'customers/customer_bulk_upload.html', context)
-        
+
         return render(request, 'customers/customer_bulk_upload.html', {'form':form})
-    
+
     else:
 
         form = CsvUploadForm()
@@ -369,10 +414,10 @@ def customer_bulk_create(request):
 @login_required
 def download_template_customers(request):
 
-    header_fields = ['name', 'legal_name', 'tax_id', 'country', 'state_province', 'zip_code', 
+    header_fields = ['name', 'legal_name', 'tax_id', 'country', 'state_province', 'zip_code',
                      'contact_name', 'contact_role', 'category', 'currency',
                     'seller', 'status', 'initial_balance']
-    
+
     response = HttpResponse(content_type = 'text/csv')
     response['Content-Disposition'] = 'attachment; filename="clientes_template.csv"'
 
@@ -410,11 +455,18 @@ def customer_account_detail(request, customer_id):
     movements = []
 
     for inv in invoices:
-        rate = Decimal(str(inv.id_sale_order.exchange_rate)) if inv.currency_invoice != target_currency else Decimal('1.0')
+#        rate = Decimal(str(inv.id_sale_order.exchange_rate)) if inv.currency_invoice != target_currency else Decimal('1.0')
+        converted_invoice = convert_currency(
+            inv.total_amount,
+            inv.currency_invoice,
+            target_currency,
+            inv.id_sale_order.exchange_rate
+        )
         movements.append({
             'date': inv.invoice_date,
             'label': f"Orden de Venta: {inv.id_sale_order.id_sale_order}",
-            'debit': Decimal(str(inv.total_amount)) * rate,
+#            'debit': Decimal(str(inv.total_amount)) * rate,
+            'debit': converted_invoice,
             'credit': Decimal('0.00'),
             'pk': inv.id_sale_order.pk,
             'type': 'invoice'
@@ -424,12 +476,19 @@ def customer_account_detail(request, customer_id):
         details = PaymentDetail.objects.filter(payment=pay)
         methods_list = list(set(detail.method for detail in details))
         methods_str = ", ".join(methods_list) if methods_list else "No especificado"
-        rate = Decimal(str(pay.exchange_rate)) if pay.currency != target_currency else Decimal('1.0')
+#        rate = Decimal(str(pay.exchange_rate)) if pay.currency != target_currency else Decimal('1.0')
+        converted_payment = convert_currency(
+            pay.total_amount,
+            pay.currency,
+            target_currency,
+            pay.exchange_rate
+        )
         movements.append({
             'date': pay.payment_date,
             'label': f"Pago ({methods_str})",
             'debit': Decimal('0.00'),
-            'credit': Decimal(str(pay.total_amount)) * rate,
+#            'credit': Decimal(str(pay.total_amount)) * rate,
+            'credit': converted_payment,
             'pk': pay.pk,
             'type': 'payment'
         })
@@ -438,25 +497,25 @@ def customer_account_detail(request, customer_id):
 
     current_balance = initial_balance_value
     final_movements = []
-   
+
     final_movements.append({
         'date': None,
         'so_id_display': 'Saldo Anterior',
         'debit': 0,
         'credit':0,
         'balance': current_balance,
-        'is_anchor': True 
+        'is_anchor': True
     })
 
     for m in movements:
         current_balance += (m['debit'] - m['credit'])
         m['balance'] = current_balance
         final_movements.append(m)
-    
+
     actual_balance = current_balance
-    
+
     last_month_start = today - timedelta(days=30)
-    last_year_start = today - timedelta(days=365)    
+    last_year_start = today - timedelta(days=365)
     order_status = SaleOrder.objects.filter(id_customer=customer).aggregate(
         yearly_count=Count('id_sale_order', filter=Q(created_at__date__gte=last_year_start)),
         monthly_new_count=Count('id_sale_order', filter=Q(created_at__date__gte=last_month_start)),
@@ -481,29 +540,29 @@ def customer_account_detail(request, customer_id):
         'chart_values': chart_values,
         'current_filter': months_filter,
     }
-    
+
     return render(request, 'customers/customer_account_detail.html', context)
 
 @login_required
-def export_customer_account_pdf(request, customer_pk):  
+def export_customer_account_pdf(request, customer_pk):
     customer = get_object_or_404(Customer, pk=customer_pk)
     target_currency = customer.currency
     months_filter = request.GET.get('months', '24')
     today = timezone.now()
-    
+
     try:
         filter_limit = (today - timedelta(days=int(months_filter) * 30)).date()
     except:
         filter_limit = (today - timedelta(days=24 * 30)).date()
 
     old_invoices = SaleInvoice.objects.filter(
-       id_sale_order__id_customer=customer, 
+       id_sale_order__id_customer=customer,
        invoice_date__lt=filter_limit
     ).select_related('id_sale_order', 'currency_invoice')
 
     old_payments = Payment.objects.filter(
-        id_customer=customer, 
-        payment_type='Customer', 
+        id_customer=customer,
+        payment_type='Customer',
         payment_date__lt=filter_limit
     )
 
@@ -511,7 +570,7 @@ def export_customer_account_pdf(request, customer_pk):
     for inv in old_invoices:
         rate = Decimal(str(inv.id_sale_order.exchange_rate)) if inv.currency_invoice != target_currency else Decimal('1.0')
         initial_balance += Decimal(str(inv.total_amount)) * rate
-    
+
     for pay in old_payments:
         rate = Decimal(str(pay.exchange_rate)) if pay.currency != target_currency else Decimal('1.0')
         initial_balance -= Decimal(str(pay.total_amount)) * rate
@@ -523,8 +582,8 @@ def export_customer_account_pdf(request, customer_pk):
     ).select_related('id_sale_order', 'currency_invoice')
 
     payments = Payment.objects.filter(
-        id_customer=customer, 
-        payment_type='Customer', 
+        id_customer=customer,
+        payment_type='Customer',
         payment_date__gte=filter_limit
     )
 
@@ -543,7 +602,7 @@ def export_customer_account_pdf(request, customer_pk):
         details = PaymentDetail.objects.filter(payment=pay)
         methods_list = list(set(detail.method for detail in details))
         methods_str = ", ".join(methods_list) if methods_list else "No especificado"
-        
+
         rate = Decimal(str(pay.exchange_rate)) if pay.currency != target_currency else Decimal('1.0')
         movements.append({
             'date': pay.payment_date,
@@ -559,7 +618,7 @@ def export_customer_account_pdf(request, customer_pk):
 
     p = canvas.Canvas(response, pagesize=A4)
     width, height = A4
-    
+
     BASE_CORE_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     logo_path = os.path.join(BASE_CORE_PATH, 'core', 'static', 'img', 'optica_global.png')
 
@@ -596,7 +655,7 @@ def export_customer_account_pdf(request, customer_pk):
     p.drawString(4 * cm, y, "Saldo anterior (apertura de periodo)")
     p.drawRightString(18.5 * cm, y, f"{initial_balance:,.2f}")
     p.setFillColor(colors.black)
-    
+
     accumulated = initial_balance
     y -= 0.6 * cm
 

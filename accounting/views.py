@@ -8,6 +8,8 @@ from django.db import transaction
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
+from datetime import timedelta
+from django.utils import timezone
 
 from .models import Payment, PaymentDetail, AccountAccount, Journal
 from sales.models import SaleInvoice
@@ -20,7 +22,7 @@ def get_next_id(model_class, field_name):
     result = model_class.objects.annotate(
         id_int = Cast(field_name, IntegerField())
     ).aggregate(max_val=Max('id_int'))
-    
+
     last_id = result.get('max_val')
     next_number = (last_id + 1) if last_id is not None else 1
     return str(next_number).zfill(10)
@@ -54,8 +56,28 @@ def save_payment(request):
 
         id_customer = cust_id if cust_id and cust_id.strip() != "" else None
         id_supplier = supp_id if supp_id and supp_id.strip() != "" else None
-        
+
         exchange_rate = data.get('exchange_rate', 1.0)
+
+        recent_payment = Payment.objects.filter(
+            payment_type=payment_type,
+            payment_date=data.get("date"),
+            id_customer_id=id_customer,
+            id_supplier_id=id_supplier,
+            currency_id=data.get("currency_id"),
+            total_amount=data.get("total_amount"),
+            created_by=request.user,
+            created_at__gte=timezone.now() - timedelta(seconds=10),
+        ).exists()
+
+        if recent_payment:
+            return JsonResponse(
+                {
+                    "success": False,
+                    "error": "Este pago ya fue registrado recientemente. Si no aparece en pantalla, actualizá la página antes de volver a intentar."
+                },
+                status=400,
+            )
 
         next_id = get_next_id(Payment, 'id_payment')
 
@@ -70,7 +92,7 @@ def save_payment(request):
             total_amount=data.get('total_amount'),
             created_by=request.user
         )
-        
+
         for index, detail in enumerate(details_data):
             method=detail.get('method')
             amount=float(detail.get('amount'))
@@ -134,16 +156,17 @@ def get_customer_supplier_balance(request, entity_type, entity_id):
     filtros = {'id_account': account}
     if entity_type == 'customer':
         obj = get_object_or_404(Customer, id_customer=entity_id)
-        balance = obj.current_balance
+        initial = obj.initial_balance or 0
+        balance = float(obj.current_balance) + float(initial)
     else:
         obj = get_object_or_404(Supplier, id_supplier=entity_id)
         debits = PurchaseInvoice.objects.filter(id_purchase_order__id_supplier=obj).aggregate(total=Sum('total_amount'))['total'] or 0
-        credits = Payment.objects.filter(id_supplier=obj, payment_type='Supplier').aggregate(total=Sum('total_amount'))['total'] or 0        
+        credits = Payment.objects.filter(id_supplier=obj, payment_type='Supplier').aggregate(total=Sum('total_amount'))['total'] or 0
         balance = float(debits) - float(credits)
 
     return JsonResponse({
         'success': True,
         'balance': balance,
-        'currency_id': obj.currency.id if obj.currency else 1,     
+        'currency_id': obj.currency.id if obj.currency else 1,
         'currency_symbol': obj.currency.symbol if obj.currency else "$"
     })

@@ -6,7 +6,7 @@
     Detalle de Orden de Mercaderia #{{ purchase_order.id_purchase_order }}
 {% else %}
     Crear Orden de Mercaderia
-{% endif %}    
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -35,13 +35,13 @@
         <div class="bg-white p-4 border rounded-xl shadow-sm">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="flex items-center space-x-3">
-                    <label for="supplier" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-24">Proveedor</label>    
+                    <label for="supplier" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-24">Proveedor</label>
                     <select
                         name="supplier" id="supplier" required
                         {% if is_detail and not is_edit %}disabled{% endif %}
                         class="flex-grow text-sm font-medium px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none {% if is_detail %}bg-gray-100 cursor-not-allowed{% endif %}">
 
-                        {% if is_detail or is_edit %} 
+                        {% if is_detail or is_edit %}
                             {% for supplier_obj in all_supplier %}
                                 <option value="{{ supplier_obj.id_supplier }}"
                                     {% if supplier_obj.id_supplier == purchase_order.id_supplier.id_supplier %}selected{% endif %}>
@@ -55,16 +55,16 @@
                             {% endfor %}
                         {% endif %}
                     </select>
-                </div>   
+                </div>
 
                 <div class="flex items-center space-x-3">
                     <label for="delivery_date" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Fecha Solicitud</label>
-                    <input type="date" name="delivery_date" id="delivery_date" required 
+                    <input type="date" name="delivery_date" id="delivery_date" required
                     class="flex-grow px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 {% if is_detail and not is_edit %}bg-gray-100 cursor-not-allowed{% endif %}"
                     {% if is_detail and not is_edit %}readonly{% endif %}
                     value="{{purchase_order.delivery_date|date:'Y-m-d' }}">
                 </div>
-            </div>    
+            </div>
         </div>
 
         <input type="hidden" name="supplier_pk" id="supplier_id_input" value="{% if is_detail or is_edit %}{{ purchase_order.id_supplier.id_supplier}}{% endif %}">
@@ -75,6 +75,8 @@
             [
                 {% for line in order_lines %}
                 {
+                    "linePk": "{{ line.pk }}",
+                    "lineId": "{{ line.id_purchase_order_line }}",
                     "lineaId": "{{ line.id_material.linea.id }}",
                     "materialPk": "{{ line.id_material.pk }}",
                     "materialId": "{{ line.id_material.id_material }}",
@@ -86,30 +88,30 @@
         </script>
 
         <hr class="my-6">
-        
+
         <h3 class="text-l font-semibold text-gray-700 mb-4">Datos del proveedor</h3>
         <div class="bg-gray-50 p-4 border rounded-xl shadow-sm" id="supplier_data_fields">
             {% with supplier=purchase_order.id_supplier %}
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-gray-50 p-4">
-                
+
                 <div class="flex items-center space-x-3">
                     <label class="text-sm font-semibold text-gray-700 w-24">País</label>
-                    <input type="text" id="supplier_country" readonly 
+                    <input type="text" id="supplier_country" readonly
                         class="flex-grow text-sm font-normal px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
                         {% if is_detail and not is_edit %} value="{{supplier.country}}"{% endif %}>
                 </div>
 
                 <div class="flex items-center space-x-3">
                     <label class="text-sm font-semibold text-gray-700 w-24">Moneda</label>
-                    <input type="text" id="supplier_currency" readonly 
+                    <input type="text" id="supplier_currency" readonly
                         class="flex-grow text-sm font-normal px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
                         {% if is_detail and not is_edit %} value="{{supplier.currency}}"{% endif %}>
                 </div>
 
                 <div class="flex items-center space-x-3">
                     <label for="exchange_rate" class="text-sm font-semibold text-gray-700 w-24">Cotiz USD</label>
-                    <input type="number" step="0.01" name="exchange_rate" id="exchange_rate" 
-                        value="{{ purchase_order.exchange_rate|default:'1.0000'|stringformat:".4f" }}"    
+                    <input type="number" step="0.01" name="exchange_rate" id="exchange_rate"
+                        value="{{ purchase_order.exchange_rate|default:'1.0000'|stringformat:".4f" }}"
                         class="flex-grow text-sm font-normal px-3 py-2 border border-gray-300 rounded-lg"
                         {% if is_detail and not is_edit %} value="{{supplier.currency}}"{% endif %}>
                 </div>
@@ -164,7 +166,7 @@
         {% endif %}
 
         <hr class="my-6">
-        
+
         <div class="flex justify-end space-x-4 pt-6">
             {% if is_detail and not is_edit %}
                 {% if purchase_order.status.symbol != 'CERRADO' %}
@@ -203,20 +205,20 @@
 <script>
 
     const IS_DETAIL_STR = "{{ is_detail|lower }}";
-    
+
     window.addEventListener('load',function() {
         window.scrollTo(0,0);
         const isDetailBool = (IS_DETAIL_STR === 'true');
         const D = document;
         const form = D.querySelector('form');
         const lineasOptions = `
-            <option value="" disabled selected>Seleccione...</option> 
+            <option value="" disabled selected>Seleccione...</option>
             {% for l in all_lineas %}
             <option value="{{ l.id }}">{{ l.name }}</option>
             {% endfor %}
         `;
         const MaterialsOptions = `
-            <option value="" disabled selected>Seleccione...</option> 
+            <option value="" disabled selected>Seleccione...</option>
             {% for p in all_materials %}
             <option value="{{ p.id }}">{{ p.name }}</option>
             {% endfor %}
@@ -234,9 +236,9 @@
 
         const fetchData = (url,name) => fetch(url, {method:'GET', headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken':csrf_token}})
             .then(r => { if(r.status === 404) throw new Error(`${name} no encontrado.`); if (!r.ok) throw new Error(`Error ${r.status}.`); return r.json(); });
-        
+
         const updateCurrencies = (curr) => { for (let i = 1; i <= lineCount; i++){ const c = D.getElementById(`currency_${i}`); if (c) c.value = curr || '';}};
-        
+
         const fillSupplier = (data,id) => {
             D.getElementById('supplier_id_input').value = id || '';
             SUPP_FIELDS.forEach(f => {const el =
@@ -253,14 +255,14 @@
             const countryInput = document.getElementById('supplier_country');
             const currencyInput = document.getElementById('supplier_currency');
             const exchangeInput = document.getElementById('exchange_rate');
-                
+
             try {
                 const response = await fetch(`/purchases/api/supplier/details/${id}/`);
 
                 if (!response.ok) {
                     throw new Error(`Error HTTP: ${response.status}`);
                 }
-            
+
                 const data = await response.json();
 
                 if (data) {
@@ -294,32 +296,33 @@
 
         const createRowHTML = (c,curr) => `
             <td class="px-3 py-2 text-sm text-gray-500 w-10">${c}</td>
+            <input type="hidden" id="line_pk_${c}">
             <td class="px-3 py-2">
-                <select id="linea_id_${c}" name="linea_id_${c}" required 
+                <select id="linea_id_${c}" name="linea_id_${c}" required
                 class="w-full min-w-[120px] px-2 py-1 border border-gray-300 rounded-md text-sm focus:ring-blue-500">
                 ${lineasOptions}
                 </select>
             </td>
             <td class="px-3 py-2">
-                <select id="material_select_${c}" name="material_select_${c}" required 
+                <select id="material_select_${c}" name="material_select_${c}" required
                     class="material-select w-full min-w-[250px] px-2 py-1 border border-gray-300 rounded-md text-sm">
                     <option value="">-- Seleccione Línea --</option>
                 </select>
             </td>
             <td class="px-3 py-2">
-                <input type="text" id="material_id_${c}" name="material_id_${c}" readonly 
+                <input type="text" id="material_id_${c}" name="material_id_${c}" readonly
                 class="w-full min-w-[100px] px-2 py-1 border border-gray-300 rounded-md text-sm bg-gray-100 font-mono text-xs text-center">
             </td>
             <td class="px-3 py-2">
-                <input type="number" id="quantity_${c}" name="quantity_${c}" required 
+                <input type="number" step="1" id="quantity_${c}" name="quantity_${c}" required
                 class="w-full min-w-[80px] px-2 py-1 border border-gray-300 rounded-md text-sm focus:ring-blue-500 text-right">
             </td>
             <td class="px-3 py-2">
-                <input type="number" step="0.01" id="totalprice_${c}" name="totalprice_${c}" required 
+                <input type="number" step="0.01" id="totalprice_${c}" name="totalprice_${c}" required
                 class="w-full min-w-[110px] px-2 py-1 border border-gray-300 rounded-md text-sm focus:ring-blue-500 text-right">
             </td>
             <td class="px-3 py-2">
-                <input type="text" id="unitprice_${c}" name="unitprice_${c}" readonly 
+                <input type="text" id="unitprice_${c}" name="unitprice_${c}" readonly
                 class="w-full min-w-[110px] px-2 py-1 border border-gray-300 rounded-md text-sm bg-gray-200 cursor-not-allowed text-right font-bold text-gray-700">
             </td>
             <td class="px-3 py-2 text-center">
@@ -355,7 +358,7 @@
                         data.forEach(m => {
                             let opt = D.createElement('option');
                             opt.value = m.id;
-                            opt.textContent = m.name; 
+                            opt.textContent = m.name;
                             matSel.appendChild(opt);
                         });
                     })
@@ -372,7 +375,7 @@
             const matI = D.getElementById(`material_id_${lineCount}`);
             const qtyI = D.getElementById(`quantity_${lineCount}`);
             const totalPI = D.getElementById(`totalprice_${lineCount}`);
-            const unitPI = D.getElementById(`unitprice_${lineCount}`); 
+            const unitPI = D.getElementById(`unitprice_${lineCount}`);
 
             const calculateUnit = () => {
             const q = parseFloat(qtyI.value) || 0;
@@ -380,12 +383,12 @@
             if (q > 0) {
                 unitPI.value = (t / q).toFixed(2);
             } else {
-                unitPI.value = "0.00";  
+                unitPI.value = "0.00";
             }
             };
 
             qtyI.addEventListener('input', calculateUnit);
-            totalPI.addEventListener('input', calculateUnit);   
+            totalPI.addEventListener('input', calculateUnit);
 
         };
 
@@ -396,12 +399,12 @@
             const sID = supplierSelect ? supplierSelect.value : null;
 
             const dDate = dateI.value;
-                
-            if (!sID || !dDate) { 
-                alert('Proveedor Pendiente o Fecha de Ingreso.'); 
-                return null; 
+
+            if (!sID || !dDate) {
+                alert('Proveedor Pendiente o Fecha de Ingreso.');
+                return null;
             }
-        
+
             let [isValid, activeLines, lines] = [true, 0, []];
 
             for (let i = 1; i <= lineCount; i++) {
@@ -411,38 +414,41 @@
                     const matIdInput = D.getElementById(`material_id_${i}`);
                     const qtyInput = D.getElementById(`quantity_${i}`);
                     const priceInput = D.getElementById(`unitprice_${i}`);
-                
+
                     if(!matIdInput || !qtyInput || !priceInput) continue;
-                
+
                     const mId = matIdInput.value;
                     const qty = parseFloat(qtyInput.value);
                     const price = parseFloat(priceInput.value);
-                
+
                     if(!mId || isNaN(qty) || qty <= 0 || isNaN(price) || price <= 0) {
-                        alert(`Línea ${i}: Información faltante o incorrecta (Cantidad y Precio deben ser mayores a 0).`); 
-                        isValid = false; 
+                        alert(`Línea ${i}: Información faltante o incorrecta (Cantidad y Precio deben ser mayores a 0).`);
+                        isValid = false;
                         break;
                     }
-                
+
+                    const linePk = D.getElementById(`line_pk_${i}`)?.value || null;
+
                     lines.push({
-                        position: activeLines, 
-                        id_material: mId, 
-                        quantity: qty, 
+                        line_pk: linePk,
+                        position: activeLines,
+                        id_material: mId,
+                        quantity: qty,
                         price: price
                     });
                 }
             }
-        
+
             if (!isValid) return null;
-            if (activeLines === 0) { 
-                alert("Debe ingresar al menos 1 ítem en la orden."); 
+            if (activeLines === 0) {
+                alert("Debe ingresar al menos 1 ítem en la orden.");
                 return null;
             }
-        
-            return { 
-                purchase_order_pk: poPK, 
-                id_supplier: sID, 
-                delivery_date: dDate, 
+
+            return {
+                purchase_order_pk: poPK,
+                id_supplier: sID,
+                delivery_date: dDate,
                 lines: lines,
                 exchange_rate: D.getElementById('exchange_rate')?.value || "1.0000"
             };
@@ -455,7 +461,7 @@
 
             if (!payload) return;
             const actionText = payload.purchase_order_pk ? 'Actualizando...' : 'Creando...';
-            submitBtn.disabled = true; 
+            submitBtn.disabled = true;
             submitBtn.textContent =  actionText;
 
             try {
@@ -474,16 +480,16 @@
             } catch (error) {
                 alert(`Error: ${error.message}`);
             } finally {
-                submitBtn.disabled = false; 
+                submitBtn.disabled = false;
                 submitBtn.textContent = payload.purchase_order_pk ? 'Cambios guardados' : 'Ingresar Mercaderia';
             }
-        
+
         });
 
         if (addB) {
-            addB.addEventListener('click', addLine); 
+            addB.addEventListener('click', addLine);
             if (!IS_EDIT && !isDetailBool) {
-                addLine(); 
+                addLine();
             }
         }
 
@@ -495,12 +501,12 @@
 
             linesData.forEach((line, index) => {
                 const currentLine = index + 1;
-                addLine(); 
+                addLine();
 
                 setTimeout(() => {
                     const lineaSel = D.getElementById(`linea_id_${currentLine}`);
                     const matSel = D.getElementById(`material_select_${currentLine}`);
-                    
+
                     if (lineaSel) {
                         lineaSel.value = line.lineaId;
                         lineaSel.dispatchEvent(new Event('change'));
@@ -509,10 +515,13 @@
                             if (matSel) {
                                 matSel.value = line.materialPk;
                                 D.getElementById(`material_id_${currentLine}`).value = line.materialId;
+                                D.getElementById(`line_pk_${currentLine}`).value = line.linePk;
                                 const qInput = D.getElementById(`quantity_${currentLine}`)
                                 const tInput = D.getElementById(`totalprice_${currentLine}`)
-                                
+
+                                console.log(line.quantity);
                                 qInput.value = line.quantity;
+                                console.log(line.totalPrice);
                                 tInput.value = line.totalPrice;
 
                                 tInput.dispatchEvent(new Event('input'));
@@ -527,12 +536,12 @@
             if (e.target.classList.contains('remove-item-btn'))
             D.getElementById(`row_${e.target.dataset.rowId}`).remove();
         });
-        
+
         searchI.addEventListener('change', e => {
-            const selectedId = e.target.value; loadSupplier(selectedId); });    
-    
-    
-    });      
+            const selectedId = e.target.value; loadSupplier(selectedId); });
+
+
+    });
 </script>
 {% endblock extra_js %}
 

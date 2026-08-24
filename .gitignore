@@ -1,3 +1,4 @@
+
 # Entorno virtual
 venv/
 env/
@@ -15,3 +16,32 @@ __pycache__/
 
 # Archivos multimedia subidos
 media/
+# PythonAnywhere usuario
+.bash_history
+.bashrc
+.profile
+.pythonstartup.py
+.sqlite_history
+.vimrc
+.gitconfig
+# Configuración personal PythonAnywhere
+.cache/
+.ipython/
+.lesshst
+.local/
+.texlive2021/
+
+
+
+
+# Entornos locales
+.virtualenvs/
+mi_entorno/
+
+# Backups y dumps
+*_backup/
+*.sql
+*.csv
+
+# Archivos generados
+staticfiles/

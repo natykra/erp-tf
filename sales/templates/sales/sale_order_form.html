@@ -6,7 +6,7 @@
     Detalle del Pedido de Venta #{{ sale_order.id_sale_order }}
 {% else %}
     Crear Pedido de Venta
-{% endif %}    
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -16,12 +16,12 @@
 <div class="max-w-6xl mx-auto bg-white p-8 rounded-lg shadow-md mt-10">
     <h2 class="text-xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">{% if is_detail and not is_edit%}
         Detalle de Pedido de Venta #{{ sale_order.id_sale_order }}
-        <span class="text=xl fonr-normal ml-4 text-gray-600">
+        <span class="text=xl font-normal ml-4 text-gray-600">
             ({{ sale_order.status }})
         </span>
         {% elif is_edit %}
             Editar Pedido de Venta #{{ sale_order.id_sale_order }}
-            <span class="text=xl fonr-normal ml-4 text-gray-600">
+            <span class="text=xl font-normal ml-4 text-gray-600">
               ({{ sale_order.status }})
             </span>
         {% else %}
@@ -32,21 +32,21 @@
         <div class="mb-12 px-4 mt-8">
         <div class="relative flex items-center justify-between w-full">
             <div class="absolute left-0 top-1/2 w-full h-1 bg-gray-200 -translate-y-1/2"></div>
-        
-            <div class="absolute left-0 top-1/2 h-1 bg-green-500 -translate-y-1/2 transition-all duration-700 
+
+            <div class="absolute left-0 top-1/2 h-1 bg-green-500 -translate-y-1/2 transition-all duration-700
                 {% if sale_order.status.symbol == 'CONFIRMADO' %}w-1/3
                 {% elif sale_order.status.symbol == 'ENVIADO' %}w-2/3
                 {% elif sale_order.status.symbol == 'CERRADO' or sale_order.status.symbol == 'IMPUTADO' %}w-full
                 {% else %}w-0{% endif %}">
             </div>
-        
+
             <div class="relative z-10 flex flex-col items-center">
                 <div class="w-10 h-10 flex items-center justify-center rounded-full bg-green-500 text-white shadow-md border-4 border-white">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                 </div>
                 <span class="mt-2 text-[10px] font-bold text-gray-600 uppercase tracking-tighter">Solicitado</span>
             </div>
-        
+
             <div class="relative z-10 flex flex-col items-center">
                 <div class="w-10 h-10 flex items-center justify-center rounded-full border-4 border-white shadow-md
                     {% if sale_order.status.symbol == 'CONFIRMADO' or sale_order.status.symbol == 'ENVIADO' or sale_order.status.symbol == 'IMPUTADO' or sale_order.status.symbol == 'CERRADO' %}bg-green-500 text-white{% else %}bg-gray-200 text-gray-400{% endif %}">
@@ -54,7 +54,7 @@
                 </div>
                 <span class="mt-2 text-[10px] font-bold uppercase tracking-tighter {% if sale_order.status.symbol == 'CONFIRMADO' or sale_order.status.symbol == 'IMPUTADO' %}text-green-600{% else %}text-gray-400{% endif %}">Confirmado</span>
             </div>
-        
+
             <div class="relative z-10 flex flex-col items-center">
                 <div class="w-10 h-10 flex items-center justify-center rounded-full border-4 border-white shadow-md
                     {% if sale_order.status.symbol == 'ENVIADO' or sale_order.status.symbol == 'CERRADO' %}bg-green-500 text-white{% else %}bg-gray-200 text-gray-400{% endif %}">
@@ -62,7 +62,7 @@
                 </div>
                 <span class="mt-2 text-[10px] font-bold uppercase tracking-tighter {% if sale_order.status.symbol == 'ENVIADO' %}text-green-600{% else %}text-gray-400{% endif %}">Enviado</span>
             </div>
-        
+
             <div class="relative z-10 flex flex-col items-center">
                 <div class="w-10 h-10 flex items-center justify-center rounded-full border-4 border-white shadow-md
                     {% if sale_order.status.symbol == 'CERRADO' %}bg-blue-600 text-white animate-pulse{% else %}bg-gray-200 text-gray-400{% endif %}">
@@ -72,22 +72,22 @@
             </div>
         </div>
     </div>
-    
-    <form method="post" class="space-y-6" onsubmit="return false";>
+
+    <form method="post" class="space-y-6" onsubmit="return false">
         {% csrf_token %}
 
         <h3 class="text-l font-semibold text-gray-700 mb-4">Formulario de Registro de Venta</h3>
         <div class="bg-white p-4 border rounded-xl shadow-sm">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
+
                 <div class="flex items-center space-x-3">
-                    <label for="customer" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Cliente</label>    
-                    <select name="id_customer" id="customer" required 
+                    <label for="customer" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Cliente</label>
+                    <select name="id_customer" id="customer" required
                         {% if is_detail and not is_edit %}disabled{% endif %}
                         class="flex-grow text-sm font-medium px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none {% if is_detail %}bg-gray-100 cursor-not-allowed{% endif %}">
                         {% if is_detail or is_edit %}
                             {% for c in all_customer %}
-                                <option value="{{ c.pk }}" data-seller="{{ c.seller.pk }}" 
+                                <option value="{{ c.pk }}" data-seller="{{ c.seller.pk }}"
                                 {% if c.pk == sale_order.id_customer.pk %}selected{% endif %}>
                                     {{ c.legal_name }}
                                 </option>
@@ -98,21 +98,21 @@
                                 <option value="{{ c.pk }}" data-seller="{{ c.seller.pk}}">
                                     {{ c.legal_name }}
                                 </option>
-                            {% endfor %} 
+                            {% endfor %}
                         {% endif %}
                     </select>
-                </div>   
+                </div>
 
                 <div class="flex items-center space-x-3">
                     <label for="delivery_date" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Fecha Solicitud</label>
-                    <input type="date" name="delivery_date" id="delivery_date" required 
+                    <input type="date" name="delivery_date" id="delivery_date" required
                     class="flex-grow px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 {% if is_detail and not is_edit %}bg-gray-100 cursor-not-allowed{% endif %}"
                     {% if is_detail and not is_edit %}readonly{% endif %}
                     value="{{ sale_order.delivery_date|date:'Y-m-d' }}">
                 </div>
 
                 <div class="flex items-center space-x-3">
-                    <label for="id_seller" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Vendedor</label>    
+                    <label for="id_seller" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Vendedor</label>
                     <select name="id_seller" id="id_seller" required
                         {% if is_detail and not is_edit %}disabled{% endif %}
                         class="flex-grow text-sm font-medium px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none {% if is_detail %}bg-gray-100 cursor-not-allowed{% endif %}">
@@ -121,35 +121,35 @@
                             <option value="{{ s.id }}" {% if s.id == sale_order.id_seller.id %}selected{% endif %}>{{ s.name }}</option>
                         {% endfor %}
                     </select>
-                </div>  
-                
+                </div>
+
                 <div class="flex items-center space-x-3">
-                    <label for="shipping_method" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Forma de Envio</label>    
-                    <select name="shipping_method" id="shipping_method" required 
+                    <label for="shipping_method" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Forma de Envio</label>
+                    <select name="shipping_method" id="shipping_method" required
                         {% if is_detail and not is_edit %}disabled{% endif %}
-                        class="flex-grow text-sm font-medium px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none {% if is_detail %}bg-gray-100 cursor-not-allowed{% endif %}">    
+                        class="flex-grow text-sm font-medium px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none {% if is_detail %}bg-gray-100 cursor-not-allowed{% endif %}">
                         <option value="" disabled selected>Elija un metodo de envio</option>
                         {% for sm in all_shipping_method %}
                             <option value="{{ sm.id }}" {% if sm.id == sale_order.shipping_method.id %}selected{% endif %}>{{ sm.name }}</option>
                         {% endfor %}
                     </select>
-                </div>   
+                </div>
                 <div class="flex items-center space-x-3">
                     <label class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Moneda CteCte</label>
-                    <input type="text" id="currency_display" name="currency_display" readonly 
+                    <input type="text" id="currency_display" name="currency_display" readonly
                         class="flex-grow px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed focus:outline-none"
                         value="{{ sale_order.id_customer.currency.symbol|default:'' }}">
                 </div>
-                
+
                 <div class="flex items-center space-x-3">
                     <label for="exchange_rate" class="text-sm font-semibold text-gray-700 whitespace-nowrap w-32">Cotizacion USD</label>
-                    <input type="number" step="0.0001" name="exchange_rate" id="exchange_rate" required 
+                    <input type="number" step="0.0001" name="exchange_rate" id="exchange_rate" required
                     class="flex-grow px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     {% if is_detail and not is_edit %}readonly{% endif %}
                     value="{{ sale_order.exchange_rate|stringformat:'.2f' }}">
                 </div>
 
-            </div>    
+            </div>
         </div>
 
         <input type="hidden" name="sale_order_pk" id="sale_order_pk" value="{% if is_edit %}{{ sale_order.pk }}{% endif %}">
@@ -178,6 +178,8 @@
                         <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-32">Moneda</th>
                         <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase">Importe</th>
                         <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-32">IVA</th>
+                        <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-32">Costo</th>
+                        <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase w-20">Margen%</th>
                         <th class="px-3 py-2"></th>
                     </tr>
                 </thead>
@@ -224,18 +226,18 @@
                     </span>
                 </div>
             </div>
-        </div>  
+        </div>
 
         {% if not is_detail or is_edit %}
         <button type="button" id="add-item-btn" class="mt-4 bg-green-500 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-300 hover:bg-green-600">Agregar Item</button>
         {% endif %}
 
         <hr class="my-6">
-        
+
         <div class="mt-8 flex flex-wrap justify-center gap-4 border-t border-gray-200 pt-6">
             {% if is_detail and not is_edit %}
                 {% if sale_order.status.symbol != 'CERRADO' and sale_order.status.symbol != 'ENVIADO' and sale_order.status.symbol != 'IMPUTADO' %}
-                <a href="{% url 'sales:sale_order_edit' pk=sale_order.pk %}" 
+                <a href="{% url 'sales:sale_order_edit' pk=sale_order.pk %}"
                     class="bg-green-600 text-white font-semibold flex items-center justify-center h-11 px-4 rounded-lg duration-300 hover:bg-green-700">
                     Editar
                 </a>
@@ -263,7 +265,7 @@
             <button type="submit" class="bg-[#233b6e] text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-300 hover:bg-[#1a2c53]">Registrar Venta</button>
             {% endif %}
             {% if is_detail %}
-                    <a href="{% url 'sales:export_sale_order_pdf' sale_order.id %}" 
+                    <a href="{% url 'sales:export_sale_order_pdf' sale_order.id %}"
                        class="bg-red-600 text-white font-semibold  flex items-center justify-center h-11 px-4 rounded-lg transition-colors duration-300 hover:bg-red-700 ">
                         <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 2l4 4h-4V4z"/>
@@ -287,6 +289,7 @@ const CONFIG = {
     isDetail: "{{ is_detail|yesno:'true,false' }}" === "true",
     urls: {
         materials: "{% url 'sales:get_materials_by_linea' %}",
+        materialCost: "/sales/api/materials/material-cost/",
         save: "{% url 'sales:save_sale_order' %}"
     }
 };
@@ -302,7 +305,7 @@ const fetchMaterialsForSelect = async (lineaId, matSelect, selectedMaterialId=nu
         const res = await fetch(`${CONFIG.urls.materials}?linea_id=${lineaId}`);
         const materials = await res.json();
         matSelect.innerHTML = '<option value="">Seleccione Producto</option>';
-        
+
         materials.forEach(m => {
             const opt = document.createElement('option');
             opt.value = String(m.id);
@@ -313,7 +316,7 @@ const fetchMaterialsForSelect = async (lineaId, matSelect, selectedMaterialId=nu
             if(selectedMaterialId && String(m.id) === String(selectedMaterialId)) opt.selected = true;
             matSelect.appendChild(opt);
         });
-        
+
         if (selectedMaterialId) {
             matSelect.dispatchEvent(new Event('change'));
         }
@@ -323,6 +326,24 @@ const fetchMaterialsForSelect = async (lineaId, matSelect, selectedMaterialId=nu
 function formatNumber(n) {
     return (parseFloat(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
 }
+
+const fetchMaterialCost = async (materialId) => {
+    if (!materialId) return 0;
+
+    try {
+        const res = await fetch(
+            `${CONFIG.urls.materialCost}${materialId}/`
+        );
+
+        const data = await res.json();
+
+        return parseFloat(data.cost) || 0;
+
+    } catch (err) {
+        console.error("Error obteniendo costo:", err);
+        return 0;
+    }
+};
 
 const createRowHTML = (c) => `
     <td class="px-3 py-2 text-sm text-gray-500 w-10 align-middle">${c}</td>
@@ -340,7 +361,7 @@ const createRowHTML = (c) => `
             <span class="text-[10px] text-blue-600 font-bold">Stock: <span id="stock_qty_${c}">0</span></span>
             <span class="text-[10px] text-orange-600 font-bold">Camino: <span id="incoming_qty_${c}">0</span></span>
         </div>
-    </td> 
+    </td>
     <td class="px-3 py-2 align-top w-24">
         <input type="number" id="quantity_${c}" required class="w-full border rounded-md text-sm p-1 text-right h-9" min="1">
         <div class="mt-1 text-right">
@@ -354,7 +375,7 @@ const createRowHTML = (c) => `
         <select id="currency_${c}" required class="w-full border rounded-md text-sm p-1 h-9 bg-white">
             {% for curr in all_currencies %}<option value="{{ curr.id }}">{{ curr.symbol }}</option>{% endfor %}
         </select>
-    </td> 
+    </td>
     <td class="px-3 py-2 text-right font-bold text-gray-700 align-top pt-3" id="line_total_${c}">0.00</td>
     <td class="px-3 py-2 align-top">
         <select id="tax_${c}" required class="w-full border rounded-md text-sm p-1 h-9 bg-white tax-selector">
@@ -362,14 +383,29 @@ const createRowHTML = (c) => `
                 <option value="{{ tax.id }}" data-percent="{{ tax.value|stringformat:".4f" }}" {% if tax.value == 0 %}selected{% endif %}>
                     {{ tax.symbol }}
                 </option>
-            {% endfor %}    
+            {% endfor %}
         </select>
+    </td>
+    <td class="px-3 py-2 align-top">
+        <input
+            type="number"
+            id="cost_total_${c}"
+            readonly
+            class="w-full border rounded-md text-sm p-1 text-right h-9 bg-gray-100">
+    </td>
+    <td class="px-3 py-2 align-top">
+        <input
+            type="text"
+            id="margin_${c}"
+            readonly
+            class="w-full border rounded-md text-sm p-1 text-right h-9 bg-gray-100 font-bold">
     </td>
     <td class="px-3 py-2 text-center align-top pt-3">
         <button type="button" class="remove-item-btn text-red-600 font-bold" data-row-id="${c}">&times;</button>
     </td>
 `;
 
+/*
 const addLine = () => {
     lineCount++;
     const container = D.getElementById('line-items-container');
@@ -406,7 +442,7 @@ const addLine = () => {
 
         if (!CONFIG.isEdit) pI.value = opt.dataset.price || 0;
         calcRow();
-        
+
     });
 
     const calcRow = () => {
@@ -419,6 +455,168 @@ const addLine = () => {
     tS.addEventListener('change', calcRow);
     curS.addEventListener('change', calcRow);
 };
+*/
+const addLine = async (lineData = null) => {
+    lineCount++;
+
+    const container = D.getElementById('line-items-container');
+    const row = D.createElement('tr');
+    row.id = `row_${lineCount}`;
+    row.innerHTML = createRowHTML(lineCount);
+    container.appendChild(row);
+
+    const currentId = lineCount;
+
+    const lS = D.getElementById(`linea_id_${currentId}`);
+    const mS = D.getElementById(`material_select_${currentId}`);
+    const qI = D.getElementById(`quantity_${currentId}`);
+    const pI = D.getElementById(`unitprice_${currentId}`);
+    const curS = D.getElementById(`currency_${currentId}`);
+    const tS = D.getElementById(`tax_${currentId}`);
+
+    if (currentCustomerCurrencyId) {
+        curS.value = currentCustomerCurrencyId;
+    }
+
+    lS.addEventListener('change', () => fetchMaterialsForSelect(lS.value, mS));
+
+    mS.addEventListener('change', async () => {
+        const opt = mS.selectedOptions[0];
+        if (!opt || !opt.value) return;
+
+        const stock = parseFloat(opt.dataset.stock) || 0;
+        const incoming = parseFloat(opt.dataset.incoming) || 0;
+        const reserved = parseFloat(opt.dataset.reserved) || 0;
+
+        const available = stock + incoming - reserved;
+
+        D.getElementById(`stock_qty_${currentId}`).innerText = stock;
+        D.getElementById(`incoming_qty_${currentId}`).innerText = incoming;
+        D.getElementById(`available_qty_${currentId}`).innerText = available;
+
+        // Sólo completar precio automáticamente cuando es una línea nueva
+        if (!CONFIG.isEdit || !lineData) {
+            pI.value = opt.dataset.price || 0;
+        }
+
+        const cost = await fetchMaterialCost(opt.value);
+
+        row.dataset.unitCost = cost;
+
+        calcRow();
+    });
+
+    const calcRow = () => {
+
+        const qty = parseFloat(qI.value) || 0;
+        const price = parseFloat(pI.value) || 0;
+
+        const totalSale = qty * price;
+
+        D.getElementById(`line_total_${currentId}`).textContent =
+            totalSale.toFixed(2);
+
+    // =========================
+    // COSTO
+    // =========================
+
+        let unitCost = parseFloat(row.dataset.unitCost || 0);
+
+        const exchangeRate =
+            parseFloat(D.getElementById("exchange_rate").value) || 1;
+
+        const currencySymbol =
+            curS.selectedOptions[0].text;
+
+        if (currencySymbol.includes("ARS")) {
+            unitCost *= exchangeRate;
+        }
+
+        const totalCost = qty * unitCost;
+
+        D.getElementById(`cost_total_${currentId}`).value =
+            totalCost.toFixed(2);
+
+    // =========================
+    // MARGEN
+    // =========================
+
+        let margin = 0;
+
+        if (totalSale > 0) {
+            margin = ((totalSale - totalCost) / totalCost) * 100;
+        }
+
+        const marginInput =
+            D.getElementById(`margin_${currentId}`);
+
+        marginInput.value = margin.toFixed(1) + "%";
+
+        marginInput.classList.remove(
+            "text-red-600",
+            "text-yellow-600",
+            "text-green-600"
+        );
+
+        if (margin < 15) {
+            marginInput.classList.add("text-red-600");
+        } else if (margin < 30) {
+            marginInput.classList.add("text-yellow-600");
+        } else {
+            marginInput.classList.add("text-green-600");
+        }
+
+        updateTotals();
+    };
+/*
+    const calcRow = () => {
+        const total =
+            (parseFloat(qI.value) || 0) *
+            (parseFloat(pI.value) || 0);
+
+        D.getElementById(`line_total_${currentId}`).textContent =
+            total.toFixed(2);
+
+        updateTotals();
+    };
+
+    [qI, pI, tS, curS].forEach(el =>
+        el.addEventListener('input', calcRow)
+    );
+
+    tS.addEventListener('change', calcRow);
+    curS.addEventListener('change', calcRow);
+
+    // ==========================
+    // MODO EDICIÓN
+    // ==========================
+    if (lineData) {
+
+        lS.value = lineData.lineaId;
+
+        await fetchMaterialsForSelect(
+            lineData.lineaId,
+            mS,
+            lineData.materialId
+        );
+
+        qI.value = lineData.quantity;
+        pI.value = lineData.unitPrice;
+        curS.value = lineData.currencyId;
+        tS.value = lineData.taxId;
+
+        calcRow();
+    }
+*/
+    [qI, pI, tS, curS].forEach(el =>
+        el.addEventListener('input', calcRow)
+    );
+
+    tS.addEventListener('change', calcRow);
+    curS.addEventListener('change', calcRow);
+
+};
+
 
 function updateTotals() {
     let subtotal = 0; let iva = 0;
@@ -434,7 +632,7 @@ function updateTotals() {
 
         if (customerCurrencySymbol.includes('ARS') && lineCurrencySymbol.includes('USD')) {
             convertedTotal = lineTotal * exchangeRate;
-        } 
+        }
         else if (customerCurrencySymbol.includes('USD') && lineCurrencySymbol.includes('ARS')) {
             convertedTotal = lineTotal / exchangeRate;
         }
@@ -497,8 +695,10 @@ window.addEventListener('load', () => {
     D.getElementById('customer').addEventListener('change', handleCustomerChange);
     D.getElementById('add-item-btn')?.addEventListener('click', addLine);
 
+/*
     D.querySelector('form').addEventListener('submit', async (e) => {
         e.preventDefault();
+
         const data = serialize();
         if (!data) return alert("Completar datos de productos");
         try {
@@ -515,11 +715,11 @@ window.addEventListener('load', () => {
 
     const initialCustomer = D.getElementById('customer').value;
     if (initialCustomer) {
-        handleCustomerChange(); 
+        handleCustomerChange();
     }
 
     if (!CONFIG.isEdit) {
-        addLine(); 
+        addLine();
     }
 
     D.getElementById('line-items-container').addEventListener('click', e => {
@@ -528,6 +728,79 @@ window.addEventListener('load', () => {
             updateTotals();
         }
     });
+*/
+    D.querySelector('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const data = serialize();
+        if (!data) {
+            alert("Completar datos de productos");
+            return;
+        }
+
+        const submitBtn = e.submitter;
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.dataset.originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = "Registrando venta...";
+        }
+
+        try {
+            const res = await fetch(CONFIG.urls.save, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': D.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify(data)
+            });
+
+            const json = await res.json();
+
+            if (res.ok) {
+                window.location.href = json.redirect_url;
+            } else {
+                alert("Error: " + json.error);
+            }
+
+        } catch (err) {
+            alert("Error de conexión");
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = submitBtn.dataset.originalText;
+            }
+        }
+    });
+
+    const initialCustomer = D.getElementById('customer').value;
+    if (initialCustomer) {
+        handleCustomerChange();
+    }
+
+    if (CONFIG.isEdit) {
+        const lines = JSON.parse(
+            D.getElementById("order-lines-data").textContent
+        );
+
+        (async () => {
+            for (const line of lines) {
+                await addLine(line);
+            }
+        })();
+
+    } else {
+        addLine();
+    }
+
+    D.getElementById('line-items-container').addEventListener('click', e => {
+        if (e.target.classList.contains('remove-item-btn')) {
+            e.target.closest('tr').remove();
+            updateTotals();
+        }
+    });
+
 });
 </script>
 {% endblock extra_js %}

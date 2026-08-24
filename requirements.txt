@@ -33,7 +33,7 @@ httpcore==1.0.9
 httplib2==0.22.0
 httpx==0.28.1
 idna==3.10
-ipython==9.1.0
+ipython
 ipython_pygments_lexers==1.1.1
 ipywidgets==8.1.6
 jedi==0.19.2

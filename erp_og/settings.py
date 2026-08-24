@@ -27,7 +27,7 @@ load_dotenv()
 SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG') == 'True'
+DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
 ALLOWED_HOSTS = []
 
@@ -57,9 +57,9 @@ INSTALLED_APPS = [
 
 AUTH_USER_MODEL = 'users.User'
 
-LOGIN_URL = '/users/login'
-LOGIN_REDIRECT_URL = '/users/dashboard'
-LOGOUT_REDIRECT_URL = '/users/login'
+LOGIN_URL = '/login/'
+LOGIN_REDIRECT_URL = '/dashboard/'
+LOGOUT_REDIRECT_URL = '/login/'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -98,6 +98,9 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            'timeout': 20,
+            },
     }
 }
 
@@ -156,4 +159,4 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # 3. Hosts permitidos (Para que el servidor acepte tu URL)
 # Por ahora dejamos '*', pero al subirlo pondrás tu dominio de PythonAnywhere
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['impclimb.pythonanywhere.com']

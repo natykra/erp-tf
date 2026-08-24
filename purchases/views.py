@@ -14,8 +14,8 @@ from django.views.decorators.http import require_POST
 from decimal import Decimal, InvalidOperation
 
 from .models import(
-    OrderStatus, PurchaseOrder, LinesPurchaseOrder, 
-    GoodReceipt, GoodReceiptStatus, LinesGoodsReceipt, 
+    OrderStatus, PurchaseOrder, LinesPurchaseOrder,
+    GoodReceipt, GoodReceiptStatus, LinesGoodsReceipt,
     PurchaseInvoice, LinesPurchaseInvoice
 )
 
@@ -24,6 +24,7 @@ from materials.models import Material, Linea
 from core.models import Currency, Country
 from users.models import UserRole
 from inventory.models import MovementType, InventoryMovements, InventoryStatus, Stock
+from inventory.services import apply_inventory_movement
 from accounting.models import AccountAccount, Journal
 
 @login_required
@@ -33,7 +34,7 @@ def purchase_order_list(request):
 
     if max_permission == 0:
         return redirect('dashboard')
-    
+
     purchase_orders_list = PurchaseOrder.objects.select_related('id_supplier', 'created_by').all()
 
     id_purchase_order = request.GET.get('id_purchase_order')
@@ -76,24 +77,24 @@ def purchase_order_list(request):
                 po.created_at.strftime('%Y-%m-%d %H:%M:%S'),
             ])
         return response
-            
+
     paginator = Paginator(purchase_orders_list,10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
-    
+
     try:
         all_country = Country.objects.all().order_by('name')
     except NameError:
         all_country = []
-    
+
     all_statuses_po = OrderStatus.objects.all().order_by('symbol')
-    
+
     context = {
         'page_obj': page_obj,
         'all_country': all_country,
         'all_statuses_po': all_statuses_po,
         'permissions': {'purchase_orders': max_permission}
-    }  
+    }
 
     return render(request, 'purchases/purchase_order_list.html', context)
 
@@ -106,12 +107,12 @@ def get_supplier_details(request,supplier_id):
         'name': supplier.name,
         'legal_name': supplier.legal_name,
         'country': supplier.country.name,
-        'currency': supplier.currency.symbol, 
+        'currency': supplier.currency.symbol,
     }
 
     return JsonResponse(data)
 
-def get_material_details(request,material_id):  
+def get_material_details(request,material_id):
 
     material = get_object_or_404(Material, id_material=material_id)
 
@@ -134,7 +135,7 @@ def get_next_id(model_class, field_name):
     result = model_class.objects.annotate(
         id_int = Cast(field_name, IntegerField())
     ).aggregate(max_val=Max('id_int'))
-    
+
     last_id = result.get('max_val')
     next_number = (last_id + 1) if last_id is not None else 1
     return str(next_number).zfill(10)
@@ -148,11 +149,11 @@ def purchase_order_form(request):
         return redirect('purchases/purchase_order_list')
     if max_permission == 0:
         return redirect('dashboard')
-    
+
     all_supplier = Supplier.objects.all().order_by('name')
     all_lineas = Linea.objects.all()
     all_materials = Material.objects.all()
-       
+
     context = {
         'is_detail': False,
         'title': 'Create New Purchase Order',
@@ -200,7 +201,7 @@ def purchase_order_edit(request,po_pk):
     all_supplier = Supplier.objects.all().order_by('name')
     all_lineas = Linea.objects.all()
     all_materials = Material.objects.all()
-    
+
     context = {
         'purchase_order': purchase_order,
         'order_lines': order_lines,
@@ -231,32 +232,53 @@ def save_purchase_order(request):
 
         if not supplier_id_str or not lines_data:
             return JsonResponse({'Error ':'Faltan campos obligatorios (Proveedor, Fecha de Recepcion o Productos)'}, status=400)
-            
+
         supplier = get_object_or_404(Supplier, id_supplier=supplier_id_str)
         status = get_object_or_404(OrderStatus,symbol='CONFIRMADO')
-        
+
         if isinstance(rate, str):
             rate = rate.replace(',', '.')
-    
+
         exchange_rate_val = Decimal(rate) if rate else Decimal('1.0000')
-        
+
         if po_pk:
             purchase_order = get_object_or_404(PurchaseOrder, pk=po_pk)
-            purchase_order.id_supplier = get_object_or_404(Supplier, id_supplier=supplier_id_str)
+
+            if LinesGoodsReceipt.objects.filter(
+                id_purchase_order_line__id_purchase_order=purchase_order
+            ).exists():
+                raise ValueError(
+                "La Orden de Compra ya posee una Recepción. No puede ser modificada."
+            )
+
+            purchase_order.id_supplier = supplier
             purchase_order.delivery_date = delivery_date_str
-            purchase_order.status = status
+            purchase_order.exchange_rate = exchange_rate_val
+
             purchase_order.save()
+            #purchase_order = get_object_or_404(PurchaseOrder, pk=po_pk)
+            #purchase_order.id_supplier = supplier
+            #purchase_order.delivery_date = delivery_date_str
+            #purchase_order.exchange_rate = exchange_rate_val
+            #purchase_order.status = status
+            #purchase_order.save()
             next_po_id = purchase_order.id_purchase_order
-            
-            LinesPurchaseOrder.objects.filter(id_purchase_order=purchase_order).delete()
-            InventoryMovements.objects.filter(id_inventory_movement__icontains=next_po_id).delete()
-        
+
+            #LinesPurchaseOrder.objects.filter(id_purchase_order=purchase_order).delete()
+            #InventoryMovements.objects.filter(id_inventory_movement__icontains=next_po_id).delete()
+            #if LinesGoodsReceipt.objects.filter(
+            #    id_purchase_order_line__id_purchase_order=purchase_order
+            #).exists():
+            #    raise ValueError(
+            #    "La Orden de Compra ya posee una Recepción. No puede ser modificada."
+            #)
+
         else:
             if not lines_data:
                 return JsonResponse({'Error': 'La orden debe tener al menos una línea'}, status=400)
 
             next_po_id = get_next_id(PurchaseOrder, 'id_purchase_order')
-            
+
             purchase_order = PurchaseOrder.objects.create(
                 id_purchase_order = next_po_id,
                 id_supplier = supplier,
@@ -269,43 +291,122 @@ def save_purchase_order(request):
         status_incoming = get_object_or_404(InventoryStatus, code = 'INCOMING')
         movement_type_inc = get_object_or_404(MovementType, symbol ="INC")
 
+        #positions_received = {
+        #    line.get("position")
+        #    for line in lines_data
+        #}
+
+        line_pks = {
+           line.get("line_pk")
+            for line in lines_data
+            if line.get("line_pk")
+        }
+
+        InventoryMovements.objects.filter(
+            purchase_order_line__id_purchase_order=purchase_order
+        ).exclude(
+            purchase_order_line__pk__in=line_pks
+            #purchase_order_line__position__in=positions_received
+        ).delete()
+
+        purchase_order.linespurchaseorder_set.exclude(
+            pk__in=line_pks
+            #position__in=positions_received
+        ).delete()
+
         for i, line_data in enumerate(lines_data,start=1):
             material_id = line_data.get('id_material')
             quantity = line_data.get('quantity')
             unit_price = line_data.get('price')
             position = line_data.get('position',i)
+            line_pk = line_data.get("line_pk")
 
             try:
                 material_obj = Material.objects.get(id_material=material_id)
                 currency_obj = supplier.currency
             except Exception as e:
                 raise ValueError(f"Error en línea {i}: {str(e)}")
-            
+
             line_po_id = f"{next_po_id}-{str(line_data.get('position', i)).zfill(3)}"
 
-            LinesPurchaseOrder.objects.create(  
-                id_purchase_order_line = line_po_id,
-                id_purchase_order = purchase_order,
-                id_material = material_obj,
-                position = position,
-                quantity = quantity,
-                received_quantity = 0,
-                price = unit_price,
-                currency_supplier = currency_obj,
-                created_by = request.user
-            )
+            #LinesPurchaseOrder.objects.create(
+            #    id_purchase_order_line = line_po_id,
+            #    id_purchase_order = purchase_order,
+            #    id_material = material_obj,
+            #    position = position,
+            #    quantity = quantity,
+            #    received_quantity = 0,
+            #    price = unit_price,
+            #    currency_supplier = currency_obj,
+            #    created_by = request.user
+            #)
 
-            InventoryMovements.objects.create(
-                id_inventory_movement = f"INC-{next_po_id}-{i}",
-                id_material = material_obj,
-                quantity = quantity,
-                movement_type = movement_type_inc,
-                inventory_status = status_incoming,
-                price = unit_price,
-                currency = currency_obj,
-                exchange_rate = exchange_rate_val,
-                created_by = request.user
-            )
+            #InventoryMovements.objects.create(
+            #    id_inventory_movement = f"INC-{next_po_id}-{i}",
+            #    id_material = material_obj,
+            #    quantity = quantity,
+            #    movement_type = movement_type_inc,
+            #    inventory_status = status_incoming,
+            #    price = unit_price,
+            #    currency = currency_obj,
+            #    exchange_rate = exchange_rate_val,
+            #    created_by = request.user
+            #)
+            #line_po = existing_lines.get(position)
+            line_po = None
+
+            if line_pk:
+                line_po = LinesPurchaseOrder.objects.get(
+                    pk=line_pk,
+                    id_purchase_order=purchase_order
+                )
+
+            if line_po:
+                line_po.position = position
+                line_po.id_material = material_obj
+                line_po.quantity = quantity
+                line_po.price = unit_price
+                line_po.currency_supplier = currency_obj
+                line_po.save()
+
+            else:
+                line_po = LinesPurchaseOrder.objects.create(
+                    id_purchase_order_line=line_po_id,
+                    id_purchase_order=purchase_order,
+                    id_material=material_obj,
+                    position=position,
+                    quantity=quantity,
+                    received_quantity=0,
+                    price=unit_price,
+                    currency_supplier=currency_obj,
+                    created_by=request.user
+                )
+
+            movement = InventoryMovements.objects.filter(
+                purchase_order_line=line_po
+            ).first()
+
+            if movement:
+                movement.id_material = material_obj
+                movement.quantity = quantity
+                movement.price = unit_price
+                movement.currency = currency_obj
+                movement.exchange_rate = exchange_rate_val
+                movement.save()
+            else:
+                apply_inventory_movement(
+                    movement_id=f"INC-{next_po_id}-{i}",
+                    material=material_obj,
+                    quantity=quantity,
+                    movement_type=movement_type_inc,
+                    inventory_status=status_incoming,
+                    price=unit_price,
+                    currency=currency_obj,
+                    exchange_rate=exchange_rate_val,
+                    user=request.user,
+                    purchase_order_line=line_po
+                )
+
 
         response_data = {
             'success': True,
@@ -314,17 +415,17 @@ def save_purchase_order(request):
             'redirect_url': '/purchases/'
         }
         return JsonResponse(response_data, status=201)
-    
+
     except ValueError as e:
         return JsonResponse({'error': f'Validation Error: {str(e)}'}, status=400)
-    
+
     except json.JSONDecodeError:
         return JsonResponse ({'error': 'Invalid JSON format in request body.'}, status=400)
-    
+
     except Exception as e:
         print(f"CRITICAL ERROR: {e}")
         return JsonResponse({'error': f'An unexpected server error ocurred: {str(e)}'}, status=500)
-    
+
 
 @login_required
 def good_receipt_form(request,po_pk):
@@ -343,13 +444,13 @@ def good_receipt_form(request,po_pk):
     ).exclude(
             quantity__lte=models.F('received_quantity')
     ).order_by('position')
-    
+
     for line in order_lines:
         print(f"Linea {line.id_purchase_order_line}: Cantidad={line.quantity}, Recibido={line.received_quantity}")
-    
+
     if not order_lines.exists():
-        return redirect('purchases:purchase_order_detail', pk=po_pk)
-    
+        return redirect('purchases:purchase_order_detail', po_pk=po_pk)
+
     for line in order_lines:
         line.pending_quantity = line.quantity - line.received_quantity
 
@@ -375,7 +476,7 @@ def post_goods_receipt(request):
 
         if not lines_data:
             return JsonResponse({'Error': 'Al menos se debe recibir 1 cantidad.'}, status=400)
-        
+
         purchase_order = get_object_or_404(PurchaseOrder, pk=po_pk)
         po_exchange_rate = purchase_order.exchange_rate
         next_receipt_id = get_next_id(GoodReceipt, 'id_goods_receipt')
@@ -411,7 +512,7 @@ def post_goods_receipt(request):
             po_line = get_object_or_404(LinesPurchaseOrder, pk=line_pk)
 
             if received_qty <= 0: continue
-            
+
             available_to_receive = po_line.quantity - po_line.received_quantity
             if received_qty > available_to_receive:
                 raise ValueError(f"Recepcion de la linea {po_line.position}. Orden: {po_line.quantity}, Recibido previamente: {po_line.received_quantity}, Intentando recibir: {received_qty}")
@@ -426,53 +527,100 @@ def post_goods_receipt(request):
             main_movement_ref = f"GR-{next_receipt_id}-{i}"
 
             if qty_for_stock > 0:
-                InventoryMovements.objects.create(
-                    id_inventory_movement=f"{main_movement_ref}-S",
-                    id_material=po_line.id_material,
+                #InventoryMovements.objects.create(
+                #    id_inventory_movement=f"{main_movement_ref}-S",
+                #    id_material=po_line.id_material,
+                #    quantity=qty_for_stock,
+                #    movement_type=movement_type_pur,
+                #    inventory_status=st_on_hand,
+                #    price=po_line.price,
+                #    currency=po_line.currency_supplier,
+                #    exchange_rate=po_exchange_rate,
+                #    created_by=request.user
+                #)
+                apply_inventory_movement(
+                    movement_id=f"{main_movement_ref}-S",
+                    material=po_line.id_material,
                     quantity=qty_for_stock,
                     movement_type=movement_type_pur,
                     inventory_status=st_on_hand,
                     price=po_line.price,
                     currency=po_line.currency_supplier,
                     exchange_rate=po_exchange_rate,
-                    created_by=request.user
+                    user=request.user,
+                    purchase_order_line=po_line
                 )
-                
+
             if qty_for_reserve > 0:
-                InventoryMovements.objects.create(
-                    id_inventory_movement=f"{main_movement_ref}-R-CLR",
-                    id_material=po_line.id_material,
+                #InventoryMovements.objects.create(
+                #    id_inventory_movement=f"{main_movement_ref}-R-CLR",
+                #    id_material=po_line.id_material,
+                #    quantity=-qty_for_reserve,
+                #    movement_type=movement_type_pur,
+                #    inventory_status=st_reserved,
+                #    price=po_line.price,
+                #    currency=po_line.currency_supplier,
+                #    exchange_rate=po_exchange_rate,
+                #    created_by=request.user
+                #)
+                apply_inventory_movement(
+                    movement_id=f"{main_movement_ref}-R-CLR",
+                    material=po_line.id_material,
                     quantity=-qty_for_reserve,
                     movement_type=movement_type_pur,
                     inventory_status=st_reserved,
                     price=po_line.price,
                     currency=po_line.currency_supplier,
                     exchange_rate=po_exchange_rate,
-                    created_by=request.user
+                    user=request.user,
+                    purchase_order_line=po_line
                 )
-                InventoryMovements.objects.create(
-                    id_inventory_movement=f"{main_movement_ref}-R-SET",
-                    id_material=po_line.id_material,
+                #InventoryMovements.objects.create(
+                #    id_inventory_movement=f"{main_movement_ref}-R-SET",
+                #    id_material=po_line.id_material,
+                #    quantity=qty_for_reserve,
+                #    movement_type=movement_type_pur,
+                #    inventory_status=st_outgoing,
+                #    price=po_line.price,
+                #    currency=po_line.currency_supplier,
+                #    exchange_rate=po_exchange_rate,
+                #    created_by=request.user
+                #)
+                apply_inventory_movement(
+                    movement_id=f"{main_movement_ref}-R-SET",
+                    material=po_line.id_material,
                     quantity=qty_for_reserve,
                     movement_type=movement_type_pur,
                     inventory_status=st_outgoing,
                     price=po_line.price,
                     currency=po_line.currency_supplier,
                     exchange_rate=po_exchange_rate,
-                    created_by=request.user
+                    user=request.user,
+                    purchase_order_line=po_line
                 )
-            InventoryMovements.objects.create(
-                id_inventory_movement=f"ADJ-{next_receipt_id}-{i}",
-                id_material=po_line.id_material,
+            #InventoryMovements.objects.create(
+            #    id_inventory_movement=f"ADJ-{next_receipt_id}-{i}",
+            #    id_material=po_line.id_material,
+            #    quantity=-received_qty,
+            #    movement_type=movement_type_adj,
+            #    inventory_status=st_incoming,
+            #    price=po_line.price,
+            #    currency=po_line.currency_supplier,
+            #    exchange_rate=po_exchange_rate,
+            #    created_by=request.user
+            #)
+            apply_inventory_movement(
+                movement_id=f"ADJ-{next_receipt_id}-{i}",
+                material=po_line.id_material,
                 quantity=-received_qty,
                 movement_type=movement_type_adj,
                 inventory_status=st_incoming,
                 price=po_line.price,
                 currency=po_line.currency_supplier,
                 exchange_rate=po_exchange_rate,
-                created_by=request.user
+                user=request.user,
+                purchase_order_line=po_line
             )
-            
 
             line_gr_id = f"{next_receipt_id}-{str(i).zfill(3)}"
             LinesGoodsReceipt.objects.create(
@@ -493,7 +641,7 @@ def post_goods_receipt(request):
         total_final_received = total_previously_received + total_received_in_this_gr
 
         current_status_symbol = purchase_order.status.symbol
-        
+
         if total_final_received >= total_order_qty:
             if current_status_symbol == status_invoiced.symbol:
                 purchase_order.status = status_closed
@@ -507,12 +655,12 @@ def post_goods_receipt(request):
         purchase_order.save()
 
         response_data = {
-            'success': True, 
+            'success': True,
             'id_goods_receipt': next_receipt_id,
             'redirect_url': purchase_order.get_absolute_url() if hasattr(purchase_order, 'get_absolute_url') else f'/purchases/{po_pk}/detail/',
         }
         return JsonResponse(response_data, status=201)
-    
+
     except ValueError as e:
         return JsonResponse({'error': f'Validation Error: {str(e)}'}, status=400)
     except json.JSONDecodeError:
@@ -569,14 +717,14 @@ def purchase_invoice_form(request,po_pk):
 
     if purchase_order.status.symbol in ['CLOSED', 'INVOICED']:
         messages.warning(request, f"The purchase order {po_pk} is already invoiced or closed. It's not possible to create new invoice")
-        return redirect('purchases:purchase_order_detail', pk=po_pk)
-    
+        return redirect('purchases:purchase_order_detail', po_pk=po_pk)
+
     order_lines = LinesPurchaseOrder.objects.filter(id_purchase_order=purchase_order)
 
     currency = purchase_order.id_supplier.currency
 
     for line in order_lines:
-        line.quantity_to_invoice = line.quantity 
+        line.quantity_to_invoice = line.quantity
         line.line_total = line.quantity_to_invoice * line.price
 
     context = {
@@ -602,13 +750,13 @@ def post_purchase_invoice(request):
 
         if not lines_data or not invoice_date:
             return JsonResponse({'error': 'Lineas o Fecha Faltantes.'}, status=400)
-        
+
         purchase_order = get_object_or_404(PurchaseOrder, pk=po_pk)
 
         if purchase_order.status.symbol in ['CERRADO', 'IMPUTADO']:
             messages.warning(request, f"La orden de compra {po_pk} ya fue imputada a la cuenta corriente o cerrada. No es posible crear una nueva imputacion.")
             return redirect('purchases:purchase_order_detail', pk=po_pk)
-        
+
         supplier = purchase_order.id_supplier
 
         next_invoice_id = get_next_id(PurchaseInvoice, 'id_invoice')
@@ -657,7 +805,7 @@ def post_purchase_invoice(request):
 
         except Exception as e:
             raise ValueError(f"Accounting: Accounts requiered not found. Error: {e}")
-        
+
         group_id = purchase_invoice.id_invoice
 
         Journal.objects.create(
@@ -694,12 +842,12 @@ def post_purchase_invoice(request):
         purchase_order.save()
 
         response_data = {
-            'success': True, 
+            'success': True,
             'id_invoice': next_invoice_id,
             'redirect_url': purchase_order.get_absolute_url() if hasattr(purchase_order, 'get_absolute_url') else f'/purchases/{po_pk}/detail/',
         }
         return JsonResponse(response_data, status=200)
-    
+
     except ValueError as e:
         return JsonResponse({'error': f'Validation Error: {str(e)}'}, status=400)
     except json.JSONDecodeError:

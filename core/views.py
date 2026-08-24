@@ -6,17 +6,17 @@ from django.conf import settings
 from datetime import date, timedelta
 import requests
 import threading
-from inventory.views import sync_daily_stock_background
+# from inventory.views import sync_daily_stock_background
 
 def run_maintenance_tasks():
         update_exchange_rates_background()
-        sync_daily_stock_background()
+#         sync_daily_stock_background()
 
 @login_required
 def dashboard_view(request):
 
     threading.Thread(target=run_maintenance_tasks, daemon=True).start()
-    
+
     user_roles = UserRole.objects.filter(user_id=request.user)
 
     permissions = {
@@ -41,14 +41,14 @@ def dashboard_view(request):
         'user': request.user,
         'permissions': permissions,
         'roles': [ur.role.role_name for ur in user_roles],
-    }    
+    }
 
     return render(request, 'core/dashboard.html', context)
 
 def update_exchange_rates_background():
     try:
         base_currency_code = getattr(settings, 'BASE_CURRENCY', 'USD')
-    
+
         last_rate = ExchangeRate.objects.all().first()
 
         if not last_rate:
@@ -62,12 +62,12 @@ def update_exchange_rates_background():
 
             if start_date_obj > date.today():
                 return
-            
+
             if start_date_obj == date.today():
                 url = f"http://api.frankfurter.dev/v1/{start_date_obj.isoformat()}?base={base_currency_code}"
             else:
                 url = f"http://api.frankfurter.dev/v1/{start_date_obj.isoformat()}..{date.today().isoformat()}?base={base_currency_code}"
-        
+
         response = requests.get(url,timeout=10)
         if response.status_code == 200:
             data = response.json()
@@ -109,7 +109,7 @@ def update_exchange_rates_background():
                         date=date_str,
                         defaults={'rate': 1.0}
                     )
-    
+
     except Exception as e:
         print(f"Error updating exchange rates: {e}")
 
