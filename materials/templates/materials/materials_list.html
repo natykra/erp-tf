@@ -11,12 +11,12 @@
 {% if messages %}
     <div class="max-w-xl mx-auto mb-6"> {% for message in messages %}
             <div class="p-4 rounded-lg shadow-md border-l-4 flex items-center
-                {% if message.tags == 'success' %} bg-green-100 border-green-500 text-green-700 
-                {% elif message.tags == 'error' %} bg-red-100 border-red-500 text-red-700 
+                {% if message.tags == 'success' %} bg-green-100 border-green-500 text-green-700
+                {% elif message.tags == 'error' %} bg-red-100 border-red-500 text-red-700
                 {% else %} bg-blue-100 border-blue-500 text-blue-700 {% endif %}">
-                
+
                 <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
-                
+
                 {{ message }}
             </div>
         {% endfor %}
@@ -57,32 +57,48 @@
             <select name="status" id="status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring-indigo-200 focus:ring-opacity-50">
                 <option value="Activo" {% if current_status == 'Activo' %}selected{% endif %}>Activo</option>
                 <option value="Inactivo" {% if current_status == 'Inactivo' %}selected{% endif %}>Inactivo</option>
-                <option value ="" {% if current_status == "" %}selected{% endif %}>Todos</option>                
+                <option value ="" {% if current_status == "" %}selected{% endif %}>Todos</option>
                 </select>
         </div>
 
 
-<div class="col-span-1 md:col-span-4 ">
+<div class="col-span-1 md:col-span-4">
     <div class="flex flex-wrap items-center gap-4">
 
         <div class="flex flex-wrap gap-2">
-            <button type="submit" class="w-full md:w-auto bg-[#233b6e] text-white text-sm px-4 py-2 rounded-lg shadow-md hover:bg-[#1a2c53] transition-colors duration-300">Filtrar</button>
-            <a href="{% url 'materials:materials_list' %}" class="w-full md:w-auto bg-gray-500 text-white text-sm px-4 py-2 rounded-lg shadow-md hover:bg-gray-600 transition-colors duration-300 text-center">Limpiar</a>
+            <button type="submit"
+                class="bg-[#233b6e] hover:bg-[#1a2c53] text-white text-xs font-bold py-2 px-4 rounded-lg flex items-center transition-all">
+                Filtrar
+            </button>
+            <a href="{% url 'materials:materials_list' %}"
+                class="bg-gray-500 hover:bg-gray-600 text-white text-xs font-bold py-2 px-4 rounded-lg flex items-center transition-all">
+                Limpiar
+            </a>
         </div>
 
         <div class="flex flex-wrap gap-2">
-            <a href="?export=csv{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="bg-green-600 text-white text-sm font-semibold py-2 px-6 rounded-lg transition-colors duration-300 hover:bg-green-700">
+            <a href="?export=csv{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}"
+                class="bg-slate-500 hover:bg-slate-600 text-white text-xs font-bold py-2 px-4 rounded-lg flex items-center transition-all">
                 Descargar CSV
             </a>
-            <a href="{% url 'materials:material_bulk_create' %}" class="bg-indigo-600 text-white text-sm font-semibold py-2 px-6 rounded-md shadow-md hover:bg-indigo-700 transition-colors duration-300">
+
+            <a href="{% url 'materials:material_bulk_create' %}"
+                class="bg-slate-500 hover:bg-slate-600 text-white text-xs font-bold py-2 px-4 rounded-lg flex items-center transition-all">
                 Carga masiva en CSV
             </a>
         </div>
+
         {% if permissions.materials >= 2 %}
-            <a href="{% url 'materials:material_create' %}" class="bg-[#233b6e] text-white text-sm font-semibold py-2 px-6 rounded-lg text-center transition-colors duration-300 hover:bg-[#1a2c53]">Crear Nuevo Producto</a>
+            <a href="{% url 'materials:material_create' %}"
+                class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold py-2 px-4 rounded-lg flex items-center shadow-sm transition-all">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 4v16m8-8H4"></path>
+                </svg>
+                Crear nuevo producto
+            </a>
         {% endif %}
+
     </div>
-</div>   
 </form>
 </div>
 
@@ -96,7 +112,7 @@
                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo Material</th>
                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usuario</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Creada por</th>
                 {% if permissions.materials >= 2 %}
                 <th scope="col" class="relative px-6 py-3 text-left text-xs font-normal text-gray-500 uppercase tracking-wider">Acciones</th>
                 {% endif %}
@@ -110,7 +126,7 @@
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{material.name}}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{material.material_type}}</td>
                 <td class="px-6 py-4 whitespace-nowrap">
-                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
                     {% if material.status_real == 'Activo' %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
                         {{material.status_real}}
                     </span>
@@ -127,7 +143,7 @@
                             </svg>
                         </button>
                     </form>
-                </td>  
+                </td>
                 {% endif %}
             </tr>
 
@@ -138,6 +154,7 @@
         {% endfor %}
         </tbody>
     </table>
+
 
 {% if page_obj.has_other_pages %}
 <div class="flex justify-center mt-6">
@@ -166,7 +183,7 @@
             <span class="sr-only">Proximo</span>
             &rsaquo;
         </a>
-        <a href="?page={{ page_obj.paginator.num_page}}&id_material={{request.GET.id_material}}&name={{request.GET.name}}&material_type={{request.GET.material_type}}&status={{ current_status }}" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+        <a href="?page={{ page_obj.paginator.num_pages }}&id_material={{request.GET.id_material}}&name={{request.GET.name}}&material_type={{request.GET.material_type}}&status={{ current_status }}" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
             <span class="sr-only">Final</span>
             &raquo;
         </a>

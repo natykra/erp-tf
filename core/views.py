@@ -6,11 +6,9 @@ from django.conf import settings
 from datetime import date, timedelta
 import requests
 import threading
-# from inventory.views import sync_daily_stock_background
 
 def run_maintenance_tasks():
         update_exchange_rates_background()
-#         sync_daily_stock_background()
 
 @login_required
 def dashboard_view(request):

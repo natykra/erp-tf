@@ -1,20 +1,21 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
+from django.db import models
 from django.db.models import Sum, F, ExpressionWrapper, DecimalField, Case, When, Value, FloatField
 from django.db.models.functions import ExtractMonth, ExtractYear, Coalesce, Cast
 from sales.models import LinesSaleOrder
-from customers.models import Customer
-from materials.models import Material
-from datetime import datetime, timedelta
+from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+from users.models import UserRole
 
-
+@login_required
 def dashboard_reporting(request):
+    max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__reporting'))['max_permission'] or 0
+
+    if max_permission < 1:
+        return redirect('core:dashboard')
+
     D_FIELD = DecimalField(max_digits=15, decimal_places=2)
 
-    # -----------------------------
-    # Expresiones reutilizables
-    # -----------------------------
-
-    # Precio de LinesSaleOrder expresado en USD
     precio_usd = Case(
         When(
             currency__symbol='USD',
@@ -23,15 +24,10 @@ def dashboard_reporting(request):
         default=ExpressionWrapper(
             F('price') * 1.0 / F('id_sale_order__exchange_rate'),
             output_field=FloatField()
-            #Cast(F('price'), D_FIELD) /
-            #Cast(F('id_sale_order__exchange_rate'), D_FIELD),
-            #output_field=D_FIELD
         ),
         output_field=FloatField()
-        #output_field=D_FIELD
     )
 
-    # Precio visto desde Customer
     precio_cliente_usd = Case(
         When(
             saleorder__lines__currency__symbol='USD',
@@ -45,7 +41,6 @@ def dashboard_reporting(request):
         output_field=D_FIELD
     )
 
-    # Precio visto desde Material
     precio_material_usd = Case(
         When(
             material_sale_lines__currency__symbol='USD',
@@ -59,7 +54,57 @@ def dashboard_reporting(request):
         output_field=D_FIELD
     )
 
-    #costo_unitario_usd = Cast(F('cost_usd'), D_FIELD)
+
+    vendedor_filtro = request.GET.get('vendedor', '')
+    material_filtro = request.GET.get('material', '')
+
+    anios_filtro = request.GET.getlist('anios')
+
+    anios_disponibles_qs = (
+        LinesSaleOrder.objects
+        .annotate(
+            year=ExtractYear('id_sale_order__issue_date')
+        )
+        .values_list('year', flat=True)
+        .distinct()
+        .order_by('-year')
+    )
+
+    anios_disponibles = list(anios_disponibles_qs)
+
+    if not anios_filtro:
+        anios_seleccionados = anios_disponibles[:3]
+    else:
+        anios_seleccionados = [
+            int(a)
+            for a in anios_filtro
+            if a.isdigit()
+        ]
+
+    vendedores_disponibles = (
+        LinesSaleOrder.objects
+        .values(
+            'id_sale_order__id_seller',
+            'id_sale_order__id_seller__name'
+        )
+        .distinct()
+        .order_by('id_sale_order__id_seller__name')
+    )
+
+
+    materiales_disponibles = (
+        LinesSaleOrder.objects
+        .values(
+            'id_material',
+            'id_material__id_material',
+            'id_material__name'
+        )
+        .distinct()
+        .order_by('id_material__id_material')
+    )
+
+
+
     costo_unitario_usd = Cast(
         F("cost_usd"),
         FloatField()
@@ -72,9 +117,6 @@ def dashboard_reporting(request):
         )
     )
 
-    # -----------------------------
-    # Reporte anual
-    # -----------------------------
 
     reporte_anual_qs = (
         LinesSaleOrder.objects
@@ -103,13 +145,10 @@ def dashboard_reporting(request):
     reporte_anual_list = list(reporte_anual_qs)
 
     for r in reporte_anual_list:
-        ingreso = float(r['ingresos_usd'] or 0)
+        costo = float(r['costos_usd'] or 0)
         ganancia = float(r['ganancia'] or 0)
-        r['margen'] = (ganancia / ingreso * 100) if ingreso > 0 else 0
+        r['margen'] = (ganancia / costo * 100) if costo > 0 else 0
 
-    # -----------------------------
-    # Tabla vendedores
-    # -----------------------------
 
     raw_vendedores_qs = (
         LinesSaleOrder.objects
@@ -118,30 +157,24 @@ def dashboard_reporting(request):
             vendedor_nombre=F('id_sale_order__id_seller__name'),
 
             venta_linea=ExpressionWrapper(
-                #precio_usd * Cast(F('quantity'), D_FIELD),
-                #output_field=D_FIELD
                 precio_usd * F('quantity'),
                 output_field=FloatField()
             ),
 
             ganancia_linea=ExpressionWrapper(
                 (precio_usd - costo_unitario_usd)
-                #* Cast(F('quantity'), D_FIELD),
                 * F('quantity'),
                 output_field=FloatField()
-                #output_field=D_FIELD
             ),
         )
         .values('mes', 'vendedor_nombre')
         .annotate(
             venta_bruta_usd=Coalesce(
                 Sum('venta_linea'),
-                #Value(0, output_field=D_FIELD)
                 Value(0.0, output_field=FloatField())
             ),
             ganancia_usd=Coalesce(
                 Sum('ganancia_linea'),
-                #Value(0, output_field=D_FIELD)
                 Value(0.0, output_field=FloatField())
             ),
         )
@@ -203,15 +236,27 @@ def dashboard_reporting(request):
 
         tabla_vendedores.append(fila)
 
-    # -----------------------------
-    # Evolución mensual
-    # -----------------------------
 
-    hace_12_meses = datetime.now() - timedelta(days=365)
+
+    evolucion_base = LinesSaleOrder.objects.all()
+
+    if vendedor_filtro:
+        evolucion_base = evolucion_base.filter(
+            id_sale_order__id_seller_id=vendedor_filtro
+        )
+
+    if material_filtro:
+        evolucion_base = evolucion_base.filter(
+            id_material_id=material_filtro
+        )
+
+    if anios_seleccionados:
+        evolucion_base = evolucion_base.filter(
+            id_sale_order__issue_date__year__in=anios_seleccionados
+        )
 
     evolucion_qs = (
-        LinesSaleOrder.objects
-        .filter(id_sale_order__issue_date__gte=hace_12_meses)
+        evolucion_base
         .annotate(
             mes_num=ExtractMonth('id_sale_order__issue_date'),
             year_num=ExtractYear('id_sale_order__issue_date')
@@ -238,19 +283,91 @@ def dashboard_reporting(request):
         )
     )
 
-    labels = [
-        f"{r['mes_num']}/{r['year_num']}"
-        for r in evolucion_qs
+#    evolucion_qs = (
+#        LinesSaleOrder.objects
+#        .filter(id_sale_order__issue_date__gte=hace_12_meses)
+#        .annotate(
+#            mes_num=ExtractMonth('id_sale_order__issue_date'),
+#            year_num=ExtractYear('id_sale_order__issue_date')
+#        )
+#        .values(
+#            'year_num',
+#            'mes_num'
+#        )
+#        .annotate(
+#            ganancia=Coalesce(
+#                Sum(
+#                    ExpressionWrapper(
+#                        (precio_usd - costo_unitario_usd)
+#                        * Cast(F('quantity'), D_FIELD),
+#                        output_field=D_FIELD
+#                    )
+#                ),
+#                Value(0, output_field=D_FIELD)
+#            )
+#        )
+#        .order_by(
+#            'year_num',
+#            'mes_num'
+#        )
+#    )
+
+#    labels = [
+#        f"{r['mes_num']}/{r['year_num']}"
+#        for r in evolucion_qs
+#    ]
+
+#    data_values = [
+#        float(r["ganancia"] or 0)
+#        for r in evolucion_qs
+#    ]
+
+    MESES_CORTOS = {
+        1: 'Ene',
+        2: 'Feb',
+        3: 'Mar',
+        4: 'Abr',
+        5: 'May',
+        6: 'Jun',
+        7: 'Jul',
+        8: 'Ago',
+        9: 'Sep',
+        10: 'Oct',
+        11: 'Nov',
+        12: 'Dic',
+    }
+
+
+    evolucion_por_anio = {}
+
+    for r in evolucion_qs:
+        anio = r['year_num']
+        mes = r['mes_num']
+
+        if anio not in evolucion_por_anio:
+            evolucion_por_anio[anio] = {}
+
+        evolucion_por_anio[anio][mes] = float(
+            r['ganancia'] or 0
+        )
+
+    evolucion_labels = [
+        MESES_CORTOS[i]
+        for i in range(1, 13)
     ]
 
-    data_values = [
-        float(r["ganancia"] or 0)
-        for r in evolucion_qs
-    ]
+    evolucion_series = []
 
-    # -----------------------------
-    # Ranking clientes
-    # -----------------------------
+    for anio in sorted(anios_seleccionados):
+        evolucion_series.append({
+            'year': anio,
+            'data': [
+                evolucion_por_anio.get(anio, {}).get(mes, 0)
+                for mes in range(1, 13)
+            ]
+        })
+
+
 
     ranking_clientes = (
         LinesSaleOrder.objects
@@ -275,9 +392,6 @@ def dashboard_reporting(request):
         )
         .order_by("-ganancia_total_usd")[:10]
     )
-    # -----------------------------
-    # Ranking materiales
-    # -----------------------------
 
     ranking_materiales = (
         LinesSaleOrder.objects
@@ -306,12 +420,23 @@ def dashboard_reporting(request):
 
     context = {
         'reporte_anual_list': reporte_anual_list,
+
         'vendedores_cabecera': vendedores_unicos,
         'tabla_vendedores': tabla_vendedores,
+
         'ranking_clientes': ranking_clientes,
         'ranking_materiales': ranking_materiales,
-        'evolucion_mensual_labels': labels,
-        'evolucion_mensual_data': data_values,
+
+        'evolucion_labels': evolucion_labels,
+        'evolucion_series': evolucion_series,
+
+        'vendedores_disponibles': vendedores_disponibles,
+        'materiales_disponibles': materiales_disponibles,
+        'anios_disponibles': anios_disponibles,
+
+        'vendedor_filtro': vendedor_filtro,
+        'material_filtro': material_filtro,
+        'anios_seleccionados': anios_seleccionados,
     }
 
     return render(

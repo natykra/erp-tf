@@ -6,11 +6,11 @@ load_dotenv()
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton
 from telegram.ext import (
-    ApplicationBuilder, 
-    ContextTypes, 
-    CommandHandler, 
-    CallbackQueryHandler, 
-    MessageHandler, 
+    ApplicationBuilder,
+    ContextTypes,
+    CommandHandler,
+    CallbackQueryHandler,
+    MessageHandler,
     filters
 )
 
@@ -26,7 +26,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from core.models import Currency
 from materials.models import Material
-from inventory.models import Stock
+from inventory.models import Stock, InventoryStatus
 from accounting.models import Payment, PaymentDetail, AccountAccount, Journal
 from customers.models import Customer
 from suppliers.models import Supplier
@@ -35,6 +35,22 @@ User = get_user_model()
 
 TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
 
+def convert_amount(amount, from_symbol, to_symbol, rate):
+    amount = float(amount)
+    if from_symbol == to_symbol:
+        return round(amount, 2)
+
+    rate = float(rate or 0)
+    if rate <= 0 or rate == 1:
+        raise ValueError(
+            "El pago esta en una moneda distinta a la de la cuenta: "
+            "ingresa el tipo de cambio de la operacion."
+        )
+    if from_symbol == "ARS" and to_symbol == "USD":
+        return round(amount / rate, 2)
+    if from_symbol == "USD" and to_symbol == "ARS":
+        return round(amount * rate, 2)
+    raise ValueError(f"No hay conversion definida de {from_symbol} a {to_symbol}.")
 
 def get_next_id(model_class, field_name):
     result = model_class.objects.annotate(
@@ -65,26 +81,36 @@ def buscar_entidades_reales(tipo, termino):
         return list(Supplier.objects.filter(name__icontains=termino)[:5])
 
 @sync_to_async
+def moneda_de_cuenta(tipo, entidad_id):
+    if tipo == 'cliente':
+        return Customer.objects.get(id_customer=entidad_id).currency.symbol
+    return Supplier.objects.get(id_supplier=entidad_id).currency.symbol
+
+@sync_to_async
 def buscar_stock_material(termino_busqueda):
     """Busca stock actual de materiales"""
     materiales = Material.objects.filter(
-        Q(name__icontains=termino_busqueda) | 
+        Q(name__icontains=termino_busqueda) |
         Q(id_material__icontains=termino_busqueda)
     )
-    
+
     resultados = []
     for m in materiales:
-        dict_fecha = Stock.objects.filter(id_material=m).aggregate(Max('date'))
-        ultima_fecha = dict_fecha['date__max']
-        if not ultima_fecha: continue
-        
-        registros_stock = Stock.objects.filter(id_material=m, date=ultima_fecha).select_related('inventory_status')
+        # último saldo de CADA estado (las fotos de Stock solo existen los días con movimiento)
         detalle_stock = ""
         total_qty = 0
-        for s in registros_stock:
-            detalle_stock += f"  - {s.inventory_status.name}: {s.quantity}\n"
-            total_qty += s.quantity
-            
+        hay = False
+        for st in InventoryStatus.objects.order_by('pk'):
+            s = Stock.objects.filter(id_material=m, inventory_status=st).order_by('-date').first()
+            if not s:
+                continue
+            hay = True
+            detalle_stock += f"  - {st.name}: {s.quantity}\n"
+            if st.code == 'ON_HAND':
+                total_qty = s.quantity
+        if not hay:
+            continue
+
         resultados.append({
             'id': m.id_material,
             'nombre': m.name,
@@ -105,6 +131,9 @@ def registrar_pago_db(datos, user):
 
             moneda_obj = Currency.objects.get(symbol=datos['moneda'])
             entidad_obj = Customer.objects.get(id_customer=datos['entidad_id']) if es_cliente else Supplier.objects.get(id_supplier=datos['entidad_id'])
+
+            monto = convert_amount(monto, moneda_obj.symbol, entidad_obj.currency.symbol, exchange_rate)
+            moneda_obj = entidad_obj.currency
 
             payment = Payment.objects.create(
                 id_payment=next_id,
@@ -162,21 +191,24 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         partes = data.split('_')
         context.user_data['entidad_id'] = partes[3]
         context.user_data['nombre_entidad'] = partes[4]
+        context.user_data['moneda_cuenta'] = await moneda_de_cuenta(context.user_data['tipo_entidad'], partes[3])
         context.user_data['esperando_busqueda'] = 'monto_pago'
         await query.edit_message_text(f"✅ {partes[4]}\n💸 Monto:")
     elif data.startswith('curr_'):
         moneda = data.split('_')[-1]
         context.user_data['moneda'] = moneda
-        
-        if moneda == 'USD':
+
+        if moneda != context.user_data.get('moneda_cuenta'):
+        #if moneda == 'USD':
             context.user_data['esperando_busqueda'] = 'cotizacion_pago'
-            await query.edit_message_text("💱 **Moneda USD seleccionada.**\nIngresa la cotización (ej: 1050.50):")
+            await query.edit_message_text(f"💱 **Moneda {moneda} seleccionada** (la cuenta está en {context.user_data.get('moneda_cuenta')}).\nIngresa la cotización (pesos por dólar, ej: 1050.50):")
+            #await query.edit_message_text("💱 **Moneda USD seleccionada.**\nIngresa la cotización (ej: 1050.50):")
         else:
-            # Si es ARS, seteamos 1.0 y mostramos los métodos directamente
+
             context.user_data['exchange_rate'] = 1.0
             context.user_data['esperando_busqueda'] = None # Limpiamos por las dudas
-            kbd = [[InlineKeyboardButton("💵 Efectivo", callback_data='meth_efectivo')], 
-                   [InlineKeyboardButton("🏦 Transferencia", callback_data='meth_transferencia')], 
+            kbd = [[InlineKeyboardButton("💵 Efectivo", callback_data='meth_efectivo')],
+                   [InlineKeyboardButton("🏦 Transferencia", callback_data='meth_transferencia')],
                    [InlineKeyboardButton("✍️ Cheque", callback_data='meth_cheque')]]
             await query.edit_message_text("Selecciona el método de pago:", reply_markup=InlineKeyboardMarkup(kbd))
     elif data.startswith('meth_'):
@@ -219,15 +251,15 @@ async def manejar_texto(update: Update, context: ContextTypes.DEFAULT_TYPE):
             cotizacion = texto.replace(',', '.')
             context.user_data['exchange_rate'] = float(cotizacion)
             context.user_data['esperando_busqueda'] = None
-            
+
             # Una vez recibida la cotización, mostramos los métodos de pago
-            kbd = [[InlineKeyboardButton("💵 Efectivo", callback_data='meth_efectivo')], 
-                   [InlineKeyboardButton("🏦 Transferencia", callback_data='meth_transferencia')], 
+            kbd = [[InlineKeyboardButton("💵 Efectivo", callback_data='meth_efectivo')],
+                   [InlineKeyboardButton("🏦 Transferencia", callback_data='meth_transferencia')],
                    [InlineKeyboardButton("✍️ Cheque", callback_data='meth_cheque')]]
-            await update.message.reply_text(f"✅ Cotización establecida en: {cotizacion}\nSelecciona el método de pago:", 
+            await update.message.reply_text(f"✅ Cotización establecida en: {cotizacion}\nSelecciona el método de pago:",
                                             reply_markup=InlineKeyboardMarkup(kbd))
         except ValueError:
-            await update.message.reply_text("⚠️ Por favor, ingresa un número válido para la cotización.")    
+            await update.message.reply_text("⚠️ Por favor, ingresa un número válido para la cotización.")
     elif estado == 'monto_pago':
         context.user_data['monto'] = texto
         kbd = [[InlineKeyboardButton("ARS", callback_data='curr_ARS')], [InlineKeyboardButton("USD", callback_data='curr_USD')]]
@@ -262,13 +294,13 @@ async def mostrar_resumen(u_q, context):
            f"💰 {d['monto']} {d['moneda']}\n"
            f"💱 FX: {d.get('exchange_rate', 1.0)}\n"
            f"💳 {d['metodo'].capitalize()}")
-    
-    kbd = [[InlineKeyboardButton("✅ Confirmar", callback_data='conf_pago_si')], 
+
+    kbd = [[InlineKeyboardButton("✅ Confirmar", callback_data='conf_pago_si')],
            [InlineKeyboardButton("❌ Cancelar", callback_data='pago')]]
-    
-    if hasattr(u_q, 'edit_message_text'): 
+
+    if hasattr(u_q, 'edit_message_text'):
         await u_q.edit_message_text(res, reply_markup=InlineKeyboardMarkup(kbd))
-    else: 
+    else:
         await u_q.message.reply_text(res, reply_markup=InlineKeyboardMarkup(kbd))
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):

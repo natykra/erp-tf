@@ -149,6 +149,7 @@
 
                 if (data.currency_id && currencySelect) {
                     currencySelect.value = String(data.currency_id);
+                    accountCurrencyId = String(data.currency_id);
                 }
             }
         } catch (error) {
@@ -300,12 +301,12 @@
     }
 
 
-
+    let accountCurrencyId = null;
     function toggleExchangeRate() {
         const select = document.getElementById('currency_id');
         const symbol = select.options[select.selectedIndex].getAttribute('data-symbol');
         const rateInput = document.getElementById('exchange_rate');
-        if (symbol === 'ARS') {
+        if (select.value === accountCurrencyId) {
             rateInput.value = "1.00";
         }
     }

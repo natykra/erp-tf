@@ -21,7 +21,7 @@ class OrderStatus(models.Model):
 
     def __str__(self):
         return self.symbol
-    
+
 class PurchaseOrder(models.Model):
 
     id_purchase_order = models.CharField(max_length=10, primary_key=True, verbose_name="ID Purchase Order")
@@ -41,7 +41,7 @@ class PurchaseOrder(models.Model):
         verbose_name_plural="Purchase Orders"
     def __str__(self):
         return self.id_purchase_order
-    
+
 class LinesPurchaseOrder(models.Model):
 
     id_purchase_order_line = models.CharField(max_length=10, verbose_name="ID Purchase Order Line")
@@ -67,15 +67,15 @@ class LinesPurchaseOrder(models.Model):
     @property
     def unitprice(self):
         return self.price.quantize(Decimal('0.01'))
-    
+
     @property
     def totalprice(self):
-        total = self.price * self.quantity 
+        total = self.price * self.quantity
         return total.quantize(Decimal('0.01'))
 
     def __str__(self):
         return self.id_purchase_order_line
-    
+
 class GoodReceiptStatus(models.Model):
 
     name = models.CharField(max_length=200, verbose_name="Name")
@@ -99,7 +99,7 @@ class GoodReceipt(models.Model):
     receipt_date = models.DateField(verbose_name="Receipt Date")
 
     status = models.ForeignKey(GoodReceiptStatus, default=1, on_delete=models.PROTECT, verbose_name="Status")
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -110,8 +110,8 @@ class GoodReceipt(models.Model):
 
     def __str__(self):
         return self.id_goods_receipt
-    
-class LinesGoodsReceipt(models.Model): 
+
+class LinesGoodsReceipt(models.Model):
 
     id_goods_receipt_line = models.CharField(max_length=10, verbose_name="ID Goods Receipt Line")
     id_goods_receipt = models.ForeignKey(GoodReceipt, default=1, on_delete=models.PROTECT, verbose_name="Good Receipt", related_name="lines")
@@ -119,7 +119,7 @@ class LinesGoodsReceipt(models.Model):
     id_material = models.ForeignKey(Material, default=1, on_delete=models.PROTECT, verbose_name="Material")
     received_quantity = models.IntegerField(default=0, verbose_name="Received Quantity")
     inventory_movement_ref = models.CharField(max_length=10, blank=True, null=True, verbose_name="Inventory Movement ID")
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -130,7 +130,7 @@ class LinesGoodsReceipt(models.Model):
 
     def __str__(self):
         return self.id_goods_receipt_line
-    
+
 class PurchaseInvoice(models.Model):
 
     id_invoice = models.CharField(max_length=10, verbose_name="ID Purchase Invoice")
@@ -138,7 +138,7 @@ class PurchaseInvoice(models.Model):
     invoice_date = models.DateField(auto_now_add=True, verbose_name="invoice Date")
     total_amount = models.FloatField(verbose_name='Total Amount', default=0.0)
     currency_invoice = models.ForeignKey(Currency, on_delete=models.PROTECT, verbose_name="Currency")
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -149,8 +149,8 @@ class PurchaseInvoice(models.Model):
 
     def __str__(self):
         return self.id_invoice
-    
-class LinesPurchaseInvoice(models.Model): 
+
+class LinesPurchaseInvoice(models.Model):
 
     id_invoice_line = models.CharField(max_length=10, verbose_name="ID Invoice Line")
     id_purchase_invoice = models.ForeignKey(PurchaseInvoice, on_delete=models.PROTECT, verbose_name="Purchase Invoice", related_name="lines")
@@ -158,7 +158,7 @@ class LinesPurchaseInvoice(models.Model):
     price = models.FloatField(verbose_name="Unit Price")
     currency_invoice_line = models.ForeignKey(Currency, on_delete=models.PROTECT, verbose_name="Currency")
     quantity = models.IntegerField(verbose_name="Invoiced Quantity")
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)

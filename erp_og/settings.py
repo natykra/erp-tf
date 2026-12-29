@@ -29,7 +29,6 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = []
 
 BASE_CURRENCY = 'USD'
 
@@ -83,6 +82,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'users.context_processors.user_permissions',
             ],
         },
     },
@@ -129,7 +129,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'es-ar'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Argentina/Buenos_Aires'
 
 USE_I18N = True
 USE_L10N = True
@@ -159,4 +159,4 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # 3. Hosts permitidos (Para que el servidor acepte tu URL)
 # Por ahora dejamos '*', pero al subirlo pondrás tu dominio de PythonAnywhere
-ALLOWED_HOSTS = ['impclimb.pythonanywhere.com']
+ALLOWED_HOSTS = ['natykra.pythonanywhere.com']

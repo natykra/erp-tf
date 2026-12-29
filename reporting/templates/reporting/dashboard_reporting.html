@@ -4,6 +4,125 @@
 <div class="p-6 bg-gray-50 min-h-screen">
     <h1 class="text-3xl font-bold text-gray-800 mb-8 border-b pb-2">Panel de Reporting (Valores en USD)</h1>
 
+
+<div class="bg-white p-6 rounded-xl shadow-md mb-8">
+
+    <h2 class="text-base font-bold mb-4 text-indigo-700 italic">
+        Filtros de comparación
+    </h2>
+
+    <form method="get"
+          class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+                Vendedor
+            </label>
+
+            <select name="vendedor"
+                    class="block w-full rounded-md border-gray-300 shadow-sm">
+
+                <option value="">
+                    Todos
+                </option>
+
+                {% for v in vendedores_disponibles %}
+                    <option value="{{ v.id_sale_order__id_seller }}"
+                        {% if vendedor_filtro == v.id_sale_order__id_seller|stringformat:"s" %}
+                            selected
+                        {% endif %}>
+                        {{ v.id_sale_order__id_seller__name }}
+                    </option>
+                {% endfor %}
+
+            </select>
+        </div>
+
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+                Armazón
+            </label>
+
+            <select name="material"
+                    class="block w-full rounded-md border-gray-300 shadow-sm">
+
+                <option value="">
+                    Todos
+                </option>
+
+                {% for m in materiales_disponibles %}
+                    <option value="{{ m.id_material }}"
+                        {% if material_filtro == m.id_material|stringformat:"s" %}
+                            selected
+                        {% endif %}>
+                        {{ m.id_material__id_material }} - {{ m.id_material__name }}
+                    </option>
+                {% endfor %}
+
+            </select>
+        </div>
+
+
+        <div class="md:col-span-2">
+
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+                Años a comparar
+            </label>
+
+            <div class="flex flex-wrap gap-3">
+
+                {% for anio in anios_disponibles %}
+
+                    <label class="flex items-center gap-2 px-3 py-2 border rounded-md bg-gray-50 cursor-pointer hover:bg-gray-100">
+
+                        <input
+                            type="checkbox"
+                            name="anios"
+                            value="{{ anio }}"
+                            {% if anio in anios_seleccionados %}
+                                checked
+                            {% endif %}
+                            class="rounded border-gray-300 text-indigo-600"
+                        >
+
+                        <span class="text-sm text-gray-700">
+                            {{ anio }}
+                        </span>
+
+                    </label>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <div class="md:col-span-4 flex justify-end gap-2 pt-2">
+
+            <button
+                type="submit"
+                class="bg-[#233b6e] text-white text-sm font-semibold px-5 py-2 rounded-lg hover:bg-[#1a2c53]">
+
+                Aplicar filtros
+
+            </button>
+
+            <a
+                href="{% url 'reporting:dashboard_reporting' %}"
+                class="bg-gray-500 text-white text-sm font-semibold px-5 py-2 rounded-lg hover:bg-gray-600">
+
+                Limpiar
+
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
     <div class="bg-white p-6 rounded-xl shadow-md mb-8">
         <h2 class="text-l font-bold mb-4 text-indigo-700 italic">Resumen Anual</h2>
         <table class="w-full text-center border-collapse">
@@ -24,7 +143,7 @@
                     <td class="p-3 border text-green-600 font-medium">USD{{ r.ingresos_usd|floatformat:2 }}</td>
                     <td class="p-3 border text-green-600 font-medium">USD{{ r.ganancia|floatformat:2 }}</td>
                     <td class="p-3 border">
-                        <span class="px-2 py-1 rounded-full text-sm {% if r.margen > 20 %}bg-green-100 text-green-800{% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                        <span class="px-2 py-1 rounded-full text-sm {% if r.margen > 30 %}bg-green-100 text-green-800{% else %}bg-yellow-100 text-yellow-800{% endif %}">
                             {{ r.margen|floatformat:1 }}%
                         </span>
                     </td>
@@ -35,10 +154,25 @@
     </div>
 
     <div class="bg-white p-6 rounded-xl shadow-md mb-8">
-        <h2 class="text-l font-bold mb-4 text-indigo-700 italic">Evolución Ganancia Mensual (Últimos 12 Meses)</h2>
+
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
+
+            <div>
+                <h2 class="text-base font-bold text-indigo-700 italic">
+                    Comparación de Ganancia Mensual
+                </h2>
+
+                <p class="text-xs text-gray-500 mt-1">
+                    Ganancia neta en USD por mes y año seleccionado
+                </p>
+            </div>
+
+        </div>
+
         <div class="h-80">
             <canvas id="evolucionChart"></canvas>
         </div>
+
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
@@ -141,47 +275,107 @@
 
 </div>
 
-{{ evolucion_mensual_labels|json_script:"evolucion-labels" }}
-{{ evolucion_mensual_data|json_script:"evolucion-data" }}
+{{ evolucion_labels|json_script:"evolucion-labels" }}
+{{ evolucion_series|json_script:"evolucion-series" }}
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const labels = JSON.parse(document.getElementById('evolucion-labels').textContent);
-        const dataValues = JSON.parse(document.getElementById('evolucion-data').textContent);
 
-        const ctx = document.getElementById('evolucionChart').getContext('2d');
-        new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: 'Ganancia Mensual (USD)',
-                    data: dataValues,
-                    borderColor: '#4f46e5',
-                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
-                    fill: true,
-                    tension: 0.4,
-                    pointRadius: 5,
-                    pointBackgroundColor: '#4f46e5'
-                }]
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    const labels = JSON.parse(
+        document.getElementById('evolucion-labels').textContent
+    );
+
+    const series = JSON.parse(
+        document.getElementById('evolucion-series').textContent
+    );
+
+    const datasets = series.map((item, index) => {
+
+        return {
+            label: String(item.year),
+            data: item.data,
+            fill: false,
+            tension: 0.3,
+            pointRadius: 4,
+            borderWidth: 2
+        };
+
+    });
+
+    const ctx = document
+        .getElementById('evolucionChart')
+        .getContext('2d');
+
+    new Chart(ctx, {
+
+        type: 'line',
+
+        data: {
+            labels: labels,
+            datasets: datasets
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            interaction: {
+                mode: 'index',
+                intersect: false
             },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
+
+            plugins: {
+
+                legend: {
+                    display: true,
+                    position: 'top'
                 },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: function(value) { return 'USD' + value.toLocaleString(); }
+
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+
+                            const value = context.parsed.y || 0;
+
+                            return 'USD ' + value.toLocaleString(
+                                'es-AR',
+                                {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2
+                                }
+                            );
+
                         }
                     }
                 }
+
+            },
+
+            scales: {
+
+                y: {
+
+                    beginAtZero: true,
+
+                    ticks: {
+                        callback: function(value) {
+                            return 'USD ' + value.toLocaleString('es-AR');
+                        }
+                    }
+
+                }
+
             }
-        });
+
+        }
+
     });
+
+});
 </script>
+
 {% endblock %}

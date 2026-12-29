@@ -5,7 +5,6 @@ import os
 from decimal import Decimal
 from datetime import timedelta
 
-from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -23,7 +22,7 @@ from reportlab.lib.utils import ImageReader
 
 from .models import Customer, Seller
 from core.models import Country, Currency, Status
-from accounting.models import Journal, Payment, PaymentDetail
+from accounting.models import Payment, PaymentDetail
 from sales.models import SaleInvoice, SaleOrder, LinesSaleOrder
 from .forms import CustomerForm, CsvUploadForm
 
@@ -36,11 +35,9 @@ def convert_currency(amount, from_currency, to_currency, exchange_rate):
     if from_currency == to_currency:
         return amount
 
-    # USD -> ARS
     if from_currency.symbol == 'USD' and to_currency.symbol == 'ARS':
         return amount * exchange_rate
 
-    # ARS -> USD
     if from_currency.symbol == 'ARS' and to_currency.symbol == 'USD':
         return amount / exchange_rate
 
@@ -52,7 +49,7 @@ def customers_list(request):
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__customers'))['max_permission'] or 0
 
     if max_permission == 0:
-        return redirect('dashboard')
+        return redirect('core:dashboard')
 
     customers_list = Customer.objects.all()
 
@@ -130,7 +127,7 @@ def customers_list(request):
         'page_obj': page_obj,
         'all_statuses': all_statuses,
         'all_seller': all_seller,
-        'permissions': {'customers': max_permission},
+        #'permissions': {'customers': max_permission},
     }
 
     return render(request, 'customers/customers_list.html', context)
@@ -142,9 +139,9 @@ def customer_create(request):
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__customers'))['max_permission'] or 0
 
     if max_permission == 1:
-        return redirect('customers')
+        return redirect('customers:customers_list')
     if max_permission == 0:
-        return redirect('dashboard')
+        return redirect('core:dashboard')
 
     if request.method == 'POST':
         data = request.POST.copy()
@@ -203,7 +200,7 @@ def customer_edit(request, pk):
         return redirect('customers:customers_list')
 
     if max_permission == 0:
-        return redirect('dashboard')
+        return redirect('core:dashboard')
 
     if request.method == 'POST':
         data = request.POST.copy()
@@ -251,7 +248,7 @@ def customer_bulk_create(request):
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__customers'))['max_permission'] or 0
 
     if max_permission < 2:
-        return redirect('customers:customer_list')
+        return redirect('customers:customers_list')
 
     if request.method == 'POST':
         form = CsvUploadForm(request.POST,request.FILES)
@@ -444,18 +441,17 @@ def customer_account_detail(request, customer_id):
 
     initial_balance_value = customer.initial_balance
     for inv in old_invoices:
-        rate = Decimal(str(inv.id_sale_order.exchange_rate)) if inv.currency_invoice != target_currency else Decimal('1.0')
-        initial_balance_value += Decimal(str(inv.total_amount)) * rate
+        initial_balance_value += convert_currency(
+            inv.total_amount, inv.currency_invoice, target_currency, inv.id_sale_order.exchange_rate)
     for pay in old_payments:
-        rate = Decimal(str(pay.exchange_rate)) if pay.currency != target_currency else Decimal('1.0')
-        initial_balance_value -= Decimal(str(pay.total_amount)) * rate
+        initial_balance_value -= convert_currency(
+            pay.total_amount, pay.currency, target_currency, pay.exchange_rate)
 
     invoices = SaleInvoice.objects.filter(id_sale_order__id_customer=customer, invoice_date__gte=filter_limit)
     payments = Payment.objects.filter(id_customer=customer, payment_type='Customer', payment_date__gte=filter_limit)
     movements = []
 
     for inv in invoices:
-#        rate = Decimal(str(inv.id_sale_order.exchange_rate)) if inv.currency_invoice != target_currency else Decimal('1.0')
         converted_invoice = convert_currency(
             inv.total_amount,
             inv.currency_invoice,
@@ -465,7 +461,6 @@ def customer_account_detail(request, customer_id):
         movements.append({
             'date': inv.invoice_date,
             'label': f"Orden de Venta: {inv.id_sale_order.id_sale_order}",
-#            'debit': Decimal(str(inv.total_amount)) * rate,
             'debit': converted_invoice,
             'credit': Decimal('0.00'),
             'pk': inv.id_sale_order.pk,
@@ -476,7 +471,6 @@ def customer_account_detail(request, customer_id):
         details = PaymentDetail.objects.filter(payment=pay)
         methods_list = list(set(detail.method for detail in details))
         methods_str = ", ".join(methods_list) if methods_list else "No especificado"
-#        rate = Decimal(str(pay.exchange_rate)) if pay.currency != target_currency else Decimal('1.0')
         converted_payment = convert_currency(
             pay.total_amount,
             pay.currency,
@@ -487,7 +481,6 @@ def customer_account_detail(request, customer_id):
             'date': pay.payment_date,
             'label': f"Pago ({methods_str})",
             'debit': Decimal('0.00'),
-#            'credit': Decimal(str(pay.total_amount)) * rate,
             'credit': converted_payment,
             'pk': pay.pk,
             'type': 'payment'
@@ -567,15 +560,16 @@ def export_customer_account_pdf(request, customer_pk):
     )
 
     initial_balance = customer.initial_balance
+
     for inv in old_invoices:
-        rate = Decimal(str(inv.id_sale_order.exchange_rate)) if inv.currency_invoice != target_currency else Decimal('1.0')
-        initial_balance += Decimal(str(inv.total_amount)) * rate
+        initial_balance += convert_currency(
+            inv.total_amount, inv.currency_invoice, target_currency, inv.id_sale_order.exchange_rate)
 
     for pay in old_payments:
-        rate = Decimal(str(pay.exchange_rate)) if pay.currency != target_currency else Decimal('1.0')
-        initial_balance -= Decimal(str(pay.total_amount)) * rate
+        initial_balance -= convert_currency(
+            pay.total_amount, pay.currency, target_currency, pay.exchange_rate)
 
-    # --- 2. MOVIMIENTOS DEL PERIODO ---
+
     invoices = SaleInvoice.objects.filter(
         id_sale_order__id_customer=customer,
         invoice_date__gte=filter_limit
@@ -589,11 +583,10 @@ def export_customer_account_pdf(request, customer_pk):
 
     movements = []
     for inv in invoices:
-        rate = Decimal(str(inv.id_sale_order.exchange_rate)) if inv.currency_invoice != target_currency else Decimal('1.0')
         movements.append({
             'date': inv.invoice_date,
             'label': f"SO: {inv.id_sale_order.id_sale_order}",
-            'debit': Decimal(str(inv.total_amount)) * rate,
+            'debit': convert_currency(inv.total_amount, inv.currency_invoice, target_currency, inv.id_sale_order.exchange_rate),
             'credit': Decimal('0.00'),
         })
 
@@ -603,12 +596,11 @@ def export_customer_account_pdf(request, customer_pk):
         methods_list = list(set(detail.method for detail in details))
         methods_str = ", ".join(methods_list) if methods_list else "No especificado"
 
-        rate = Decimal(str(pay.exchange_rate)) if pay.currency != target_currency else Decimal('1.0')
         movements.append({
             'date': pay.payment_date,
             'label': f"Pago ({methods_str})",
             'debit': Decimal('0.00'),
-            'credit': Decimal(str(pay.total_amount)) * rate,
+            'credit': convert_currency(pay.total_amount, pay.currency, target_currency, pay.exchange_rate),
         })
 
     movements.sort(key=lambda x: x['date'])

@@ -1,7 +1,6 @@
 import json
 import csv
 import os
-from datetime import date
 from decimal import Decimal
 
 from django.conf import settings
@@ -30,13 +29,14 @@ from .models import(
     ShippingMethod, TaxCondition, SaleInvoice, LinesSaleInovice
     )
 
-from inventory.services import apply_inventory_movement
+from inventory.services import apply_inventory_movement, revert_movements
+from core.ids import get_next_id, line_id, mark_rollback
 from inventory.models import Stock
 from customers.models import Customer, Seller
 from materials.models import Material, Linea
-from core.models import Currency, Country
+from core.models import Currency
 from users.models import UserRole
-from inventory.models import MovementType, InventoryMovements, Stock, InventoryStatus
+from inventory.models import MovementType, InventoryMovements, InventoryStatus
 from inventory.utils import get_current_wac
 from accounting.models import AccountAccount, Journal
 
@@ -46,7 +46,7 @@ def sale_order_list(request):
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__sales'))['max_permission'] or 0
 
     if max_permission == 0:
-        return redirect('dashboard')
+        return redirect('core:dashboard')
 
     sale_orders_list = SaleOrder.objects.select_related('id_customer', 'created_by', 'status', 'id_seller').all().order_by('-id_sale_order')
 
@@ -108,11 +108,12 @@ def sale_order_list(request):
         'all_statuses_so': all_statuses_so,
         'all_customers_so': all_customers_so,
         'all_seller_so': all_seller_so,
-        'permissions': {'sale_orders': max_permission}
+        #'permissions': {'sale_orders': max_permission}
     }
 
     return render(request, 'sales/sale_order_list.html', context)
 
+@login_required
 def get_customer_details(request,customer_id):
 
     customer = get_object_or_404(Customer, id_customer=customer_id)
@@ -128,6 +129,7 @@ def get_customer_details(request,customer_id):
 
     return JsonResponse(data)
 
+@login_required
 def get_material_details(request,material_id):
 
     material = get_object_or_404(Material, id_material=material_id)
@@ -140,6 +142,7 @@ def get_material_details(request,material_id):
 
     return JsonResponse(data)
 
+@login_required
 def get_material_cost(request, material_id):
     material = get_object_or_404(Material, pk=material_id)
 
@@ -147,6 +150,7 @@ def get_material_cost(request, material_id):
         "cost": float(get_current_wac(material))
     })
 
+@login_required
 def get_materials_by_linea(request):
     linea_id = request.GET.get('linea_id')
     materials = Material.objects.filter(linea_id=linea_id, status__name='Activo',)
@@ -177,14 +181,6 @@ def get_materials_by_linea(request):
 
     return JsonResponse(data, safe=False)
 
-def get_next_id(model_class, field_name):
-    result = model_class.objects.annotate(
-        id_int = Cast(field_name, IntegerField())
-    ).aggregate(max_val=Max('id_int'))
-
-    last_id = result.get('max_val')
-    next_number = (last_id + 1) if last_id is not None else 1
-    return str(next_number).zfill(10)
 
 def check_customer_credit(customer, new_order_amount):
     if not customer.has_credit_line:
@@ -201,10 +197,10 @@ def sale_order_form(request, pk=None):
 
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__sales'))['max_permission'] or 0
 
-    if max_permission < 2:
-        return redirect('sales/sale_order_list')
+    if max_permission == 1:
+        return redirect('sales:sale_order_list')
     if max_permission == 0:
-        return redirect('dashboard')
+        return redirect('core:dashboard')
 
     sale_order = None
     is_edit = 'edit' in request.path
@@ -234,6 +230,7 @@ def sale_order_form(request, pk=None):
 @csrf_exempt
 @require_POST
 @transaction.atomic
+@login_required
 def save_sale_order(request):
     try:
         data = json.loads(request.body)
@@ -260,6 +257,7 @@ def save_sale_order(request):
         st_outgoing = get_object_or_404(InventoryStatus, code='OUTGOING')
         st_reserved = get_object_or_404(InventoryStatus, code='RESERVED')
         mov_vta = get_object_or_404(MovementType, symbol='VTA')
+        usd = get_object_or_404(Currency, symbol='USD')
 
         if so_pk:
             sale_order = get_object_or_404(SaleOrder, pk=so_pk)
@@ -274,8 +272,14 @@ def save_sale_order(request):
 
             next_so_id = sale_order.id_sale_order
 
+            if LinesSalesDelivery.objects.filter(id_sales_order_line__id_sale_order=sale_order).exists():
+                raise ValueError("La venta ya tiene despachos: no puede modificarse.")
+            if SaleInvoice.objects.filter(id_sale_order=sale_order).exists():
+                raise ValueError("La venta ya está facturada: no puede modificarse.")
+
+            # primero se devuelve el efecto al stock y se borran los movimientos; recién después las líneas (FK PROTECT)
+            revert_movements(InventoryMovements.objects.filter(sale_order_line__id_sale_order=sale_order))
             LinesSaleOrder.objects.filter(id_sale_order=sale_order).delete()
-            InventoryMovements.objects.filter(id_inventory_movement__icontains=next_so_id).delete()
 
         else:
 
@@ -299,7 +303,7 @@ def save_sale_order(request):
                 )
 
 
-            next_so_id = get_next_id(SaleOrder, 'id_sale_order')
+            next_so_id = get_next_id(SaleOrder, 'id_sale_order', 'VTA-')
 
             sale_order = SaleOrder.objects.create(
                 id_sale_order = next_so_id,
@@ -343,7 +347,7 @@ def save_sale_order(request):
             cost = get_current_wac(material)
 
             sale_order_line = LinesSaleOrder.objects.create(
-                id_sale_order_line = f"{next_so_id}-{str(i).zfill(3)}",
+                id_sale_order_line = line_id(next_so_id, i),
                 id_sale_order = sale_order,
                 id_material = material,
                 position = i,
@@ -354,11 +358,6 @@ def save_sale_order(request):
                 cost_usd=cost,
                 created_by = request.user
             )
-
-            #stock_fisico = InventoryMovements.objects.filter(
-            #    id_material=material,
-            #    inventory_status=st_on_hand
-            #).aggregate(total=Sum('quantity'))['total'] or 0
 
             stock_fisico = Stock.objects.filter(
                 id_material=material,
@@ -372,29 +371,17 @@ def save_sale_order(request):
             qty_to_reserve = qty - qty_from_stock
 
             def create_movement(code, quantity, status):
-                #InventoryMovements.objects.create(
                 apply_inventory_movement(
                     movement_id=code,
-                    #id_inventory_movement=code,
-                    #id_material=material,
                     material=material,
                     quantity=quantity,
                     movement_type=mov_vta,
                     inventory_status=status,
-                    price=get_current_wac(material),
-                    currency = currency,
+                    price=cost,
+                    currency=usd,
                     sale_order_line=sale_order_line,
-                    #created_by=request.user
                     user=request.user
                 )
-
-            #if qty_from_stock > 0:
-            #    create_movement(f"VTA-OH-{next_so_id}-{i}", -qty_from_stock, st_on_hand)
-            #    create_movement(f"VTA-OUT-{next_so_id}-{i}", qty_from_stock, st_outgoing)
-
-            #if qty_to_reserve > 0:
-            #    create_movement(f"VTA-INC-{next_so_id}-{i}-R", -qty_to_reserve, st_incoming)
-            #    create_movement(f"VTA-RES-{next_so_id}-{i}-R", qty_to_reserve, st_reserved)
 
             if qty_from_stock > 0:
                 create_movement(
@@ -410,14 +397,8 @@ def save_sale_order(request):
                 )
 
             if qty_to_reserve > 0:
-                #create_movement(
-                #    f"VTA-INC-{next_so_id}-{i}",
-                #    -qty_to_reserve,
-                #    st_incoming
-                #)
-
                 create_movement(
-                    f"VTA-RES-{next_so_id}-{i}-INC",
+                    f"VTA-RES-{next_so_id}-{i}",
                     qty_to_reserve,
                     st_reserved
                 )
@@ -431,9 +412,11 @@ def save_sale_order(request):
         }, status=201)
 
     except json.JSONDecodeError:
+        mark_rollback()
         return JsonResponse ({'error': 'JSON invalido.'}, status=400)
 
     except Exception as e:
+        mark_rollback()
         print(f"CRITICAL ERROR: {e}")
         return JsonResponse({'error': f'Error interno: {str(e)}'}, status=500)
 
@@ -500,7 +483,7 @@ def sale_order_edit(request,pk):
             "taxId": line.tax_condition.pk,
             "currencyId": line.currency.pk,
             "quantity": line.quantity,
-            "unitPrice": float(line.price) # Convertimos Decimal a float para JSON
+            "unitPrice": float(line.price)
         })
 
     context = {
@@ -525,16 +508,13 @@ def sale_delivery_form(request,so_pk):
 
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__sales'))['max_permission'] or 0
 
-    if max_permission < 2:
-        return redirect('sales/sale_order_list')
+    if max_permission == 1:
+        return redirect('sales:sale_order_list')
     if max_permission == 0:
-        return redirect('dashboard')
+        return redirect('core:dashboard')
 
     sale_order = get_object_or_404(SaleOrder, pk=so_pk)
 
-    #order_lines = sale_order.lines.all().exclude(
-    #    quantity__lte=models.F('sent_quantity')
-    #    ).order_by('position')
     order_lines = sale_order.lines.all().order_by('position')
 
     if not order_lines.exists():
@@ -543,47 +523,15 @@ def sale_delivery_form(request,so_pk):
     for line in order_lines:
         pending_by_order = line.quantity - line.sent_quantity
 
-        all_stock = Stock.objects.filter(
-            id_material=line.id_material
-        ).values(
-            'inventory_status__code',
-            'quantity',
-            'date'
-        )
-
-        #current_stock_record = Stock.objects.filter(
-        #    id_material=line.id_material,
-        #    inventory_status__code='OUTGOING'
-        #).aggregate(total=models.Sum('quantity'))['total'] or 0
-#        current_stock_record = InventoryMovements.objects.filter(
-#            id_material=line.id_material,
-#            inventory_status__code='OUTGOING'
-#        ).aggregate(
-#            total=models.Sum('quantity')
-#        )['total'] or 0
-        current_stock_record = Stock.objects.filter(
+        # El despacho descuenta de OUTGOING (mercadería ya separada), no de ON_HAND.
+        outgoing_record = Stock.objects.filter(
             id_material=line.id_material,
-            inventory_status__code='ON_HAND'
-        ).order_by('-date').values_list(
-            'quantity',
-            flat=True
-        ).first() or 0
+            inventory_status__code='OUTGOING'
+        ).order_by('-date').values_list('quantity', flat=True).first() or 0
 
-        print(
-           "STOCK MATERIAL",
-            line.id_material.id_material,
-            list(all_stock)
-        )
-
-        print(
-            line.id_material.id_material,
-            "pendiente:", pending_by_order,
-            "stock:", current_stock_record
-        )
-
-        line.max_dispatch = max(0, min(pending_by_order, current_stock_record))
+        line.max_dispatch = max(0, min(pending_by_order, outgoing_record))
         line.pending_quantity = pending_by_order
-        line.current_stock = current_stock_record
+        line.current_stock = outgoing_record
 
     context = {
         'sale_order': sale_order,
@@ -610,7 +558,7 @@ def post_sales_delivery(request):
 
         sale_order = get_object_or_404(SaleOrder, pk=so_pk)
 
-        next_delivery_id = get_next_id(SaleDelivery, 'id_sales_delivery')
+        next_delivery_id = get_next_id(SaleDelivery, 'id_sales_delivery', 'REM-')
 
         sale_delivery = SaleDelivery.objects.create(
             id_sales_delivery = next_delivery_id,
@@ -631,7 +579,6 @@ def post_sales_delivery(request):
         status_invoiced = get_object_or_404(SaleStatus,symbol='IMPUTADO')
         status_closed = get_object_or_404(SaleStatus,symbol='CERRADO')
 
-        print(lines_data)
 
         for i, line_data in enumerate(lines_data, start=1):
 
@@ -640,13 +587,6 @@ def post_sales_delivery(request):
 
             so_line = get_object_or_404(LinesSaleOrder, pk=line_pk)
 
-            print(
-               "LINEA",
-                i,
-                so_line.id_material.id_material,
-                "ENVIAR:",
-                sent_qty
-            )
 
             if sent_qty <= 0:
                 continue
@@ -655,30 +595,11 @@ def post_sales_delivery(request):
             if sent_qty > available_to_send:
                 raise ValueError(f"Recepcion de la linea {so_line.position}. Orden: {so_line.quantity}, Enviado previamente: {so_line.sent_quantity}, Intentando enviar: {sent_qty}")
 
-            cost = get_current_wac(so_line.id_material)
+            cost = so_line.cost_usd or get_current_wac(so_line.id_material)
+            usd = get_object_or_404(Currency, symbol='USD')
             status_outgoing = get_object_or_404(InventoryStatus, code='OUTGOING')
-#            inventory_movement = InventoryMovements.objects.create(
-#                id_inventory_movement = f"DSP-CLR-{next_delivery_id}-{i}",
-#                id_material = so_line.id_material,
-#                quantity = -sent_qty,
-#                movement_type = movement_type_sell,
-#                inventory_status = status_outgoing,
-#                price = get_current_wac(so_line.id_material),
-#                currency = so_line.currency,
-#                created_by = request.user
-#            )
-            print(
-               "DESCONTANDO OUTGOING",
-                so_line.id_material.id_material,
-                sent_qty
-            )
 
-            print(
-                "DESPACHO",
-                so_line.id_material.id_material,
-                "Enviar:", sent_qty,
-                "Pendiente:", so_line.quantity - so_line.sent_quantity,
-            )
+
             inventory_movement = apply_inventory_movement(
                 movement_id=f"DSP-CLR-{next_delivery_id}-{i}",
                 material=so_line.id_material,
@@ -686,24 +607,12 @@ def post_sales_delivery(request):
                 movement_type=movement_type_sell,
                 inventory_status=status_outgoing,
                 price=cost,
-#                price=get_current_wac(so_line.id_material),
-                currency=so_line.currency,
+                currency=usd,
                 sale_order_line=so_line,
                 user=request.user
             )
             status_delivered = get_object_or_404(InventoryStatus, code='DELIVERED')
             movement_type_adj = get_object_or_404(MovementType, symbol='ADJ-')
-
-#            InventoryMovements.objects.create(
-#                id_inventory_movement = f"ADJ-DEL-{next_delivery_id}-{i}",
-#                id_material = so_line.id_material,
-#                quantity = sent_qty,
-#                movement_type = movement_type_adj,
-#                inventory_status = status_delivered,
-#                price = get_current_wac(so_line.id_material),
-#                currency = so_line.currency,
-#                created_by = request.user
-#            )
 
             apply_inventory_movement(
                movement_id=f"ADJ-DEL-{next_delivery_id}-{i}",
@@ -712,13 +621,12 @@ def post_sales_delivery(request):
                 movement_type=movement_type_adj,
                 inventory_status=status_delivered,
                 price=cost,
-#                price=get_current_wac(so_line.id_material),
-                currency=so_line.currency,
+                currency=usd,
                 sale_order_line=so_line,
                 user=request.user
             )
 
-            line_gr_id = f"{next_delivery_id}-{str(i).zfill(3)}"
+            line_gr_id = line_id(next_delivery_id, i)
             LinesSalesDelivery.objects.create(
                 id_sales_delivery_line = line_gr_id,
                 id_sales_delivery = sale_delivery,
@@ -757,10 +665,13 @@ def post_sales_delivery(request):
         return JsonResponse(response_data, status=201)
 
     except ValueError as e:
+        mark_rollback()
         return JsonResponse({'error': f'Validation Error: {str(e)}'}, status=400)
     except json.JSONDecodeError:
+        mark_rollback()
         return JsonResponse({'error': 'Invalid JSON format in request body.'}, status=400)
     except Exception as e:
+        mark_rollback()
         print(f"CRITICAL ERROR {e}")
         return JsonResponse({'error': f'An unexpected server error ocurred: {str(e)}'}, status=500)
 
@@ -769,10 +680,10 @@ def sale_inovice_form(request,so_pk):
 
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__sales'))['max_permission'] or 0
 
-    if max_permission < 2:
-        return redirect('sales/sale_order_list')
+    if max_permission == 1:
+        return redirect('sales:sale_order_list')
     if max_permission == 0:
-        return redirect('dashboard')
+        return redirect('core:dashboard')
 
     sale_order = get_object_or_404(SaleOrder, pk=so_pk)
 
@@ -827,7 +738,7 @@ def post_sale_invoice(request):
 
         customer = sale_order.id_customer
 
-        next_invoice_id = get_next_id(SaleInvoice, 'id_invoice')
+        next_invoice_id = get_next_id(SaleInvoice, 'id_invoice', 'FV-')
 
         total_amount = 0
         invoiced_lines = []
@@ -840,7 +751,7 @@ def post_sale_invoice(request):
             line_total = qty_to_invoice * so_line.price
             total_amount += line_total
 
-            line_invoice_id = f"{next_invoice_id}-{str(i).zfill(3)}"
+            line_invoice_id = line_id(next_invoice_id, i)
             invoice_line = LinesSaleInovice(
                 id_invoice_line = line_invoice_id,
                 id_sale_order_line = so_line,
@@ -917,10 +828,13 @@ def post_sale_invoice(request):
         return JsonResponse(response_data, status=200)
 
     except ValueError as e:
+        mark_rollback()
         return JsonResponse({'error': f'Validation Error: {str(e)}'}, status=400)
     except json.JSONDecodeError:
+        mark_rollback()
         return JsonResponse({'error': 'Invalid JSON format in request body.'}, status=400)
     except Exception as e:
+        mark_rollback()
         print(f"CRITICAL ERROR {e}")
         return JsonResponse({'error': f'An unexpected server error ocurred: {str(e)}'}, status=500)
 
@@ -930,7 +844,7 @@ def sale_status_report(request):
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(
         max_p=models.Max('role__sales'))['max_p'] or 0
     if max_permission == 0:
-        return redirect('dashboard')
+        return redirect('core:dashboard')
 
     seller_id = request.GET.get('seller')
 

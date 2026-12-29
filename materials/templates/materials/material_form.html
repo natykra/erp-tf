@@ -12,12 +12,12 @@
 {% if messages %}
     <div class="max-w-xl mx-auto mb-6"> {% for message in messages %}
             <div class="p-4 rounded-lg shadow-md border-l-4 flex items-center
-                {% if message.tags == 'success' %} bg-green-100 border-green-500 text-green-700 
-                {% elif message.tags == 'error' %} bg-red-100 border-red-500 text-red-700 
+                {% if message.tags == 'success' %} bg-green-100 border-green-500 text-green-700
+                {% elif message.tags == 'error' %} bg-red-100 border-red-500 text-red-700
                 {% else %} bg-blue-100 border-blue-500 text-blue-700 {% endif %}">
-                
+
                 <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
-                
+
                 {{ message }}
             </div>
         {% endfor %}
@@ -25,7 +25,13 @@
 {% endif %}
 
 <div class="max-w-xl mx-auto bg-white p-8 rounded-lg shadow-md mt-10">
-    <h2 class="txt-3xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">Crear Nuevo Producto</h2>
+    <h2 class="text-xl font-bold text-gray-800 mb-6 border-b-2 border-gray-400 pb-2">
+        {% if material %}
+            Editar Producto
+        {% else %}
+            Crear Nuevo Producto
+        {% endif %}
+    </h2>
     <form method="post" class="space-y-6">
         {% csrf_token %}
         {% if form.non_field_errors %}
@@ -36,10 +42,10 @@
         <div class="space-y-4">
             <div class="flex items-center space-x-4">
                 <label for="{{ form.id_material.id_for_label}}" class="block text-sm font-medium text-gray-700 w-1/3">ID Producto</label>
-                <div class="mt-1 w-2/3">    
+                <div class="mt-1 w-2/3">
                     {% if material %}
                         <input type="text" name="{{ form.id_material.html_name}}" id="{{ form.id_material.id_for_label}}" value="{{ material.id_material }}" class="w-full px-3 py-2 bg-gray-100 border border-gray-100 rounded-lg focus: outline-none focus:ring-[#233b6e] cursor-not-allowed"" readonly>
-                    {% else %}   
+                    {% else %}
                         <input type="text" placeholder="Se generará automáticamente" class="w-full px-3 py-2 border border-gray-200 bg-gray-50 rounded-lg italic text-gray-400" disabled>
                     {% endif %}
                     {% if form.id_material.errors %}
@@ -59,13 +65,18 @@
                     </div>
                     {% endif %}
                 </div>
-            </div>    
+            </div>
             <div class="flex items-center space-x-4">
                 <label for="{{ form.name.id_for_label}}" class="block text-sm font-medium text-gray-700 w-1/3">Nombre *</label>
                 <div class="mt-1 w-2/3">
                     <input type="text" name="{{ form.name.html_name}}" id="{{ form.name.id_for_label}}" value="{{form.name.value|default:''}}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus: outline-none focus:ring-[#233b6e]">
+                    {% if form.name.errors %}
+                    <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-2 mt-1 rounded text-sm">
+                        {{ form.name.errors }}
+                    </div>
+                    {% endif %}
                 </div>
-            </div>            
+            </div>
             <div class="flex items-center space-x-4">
                 <label for="{{ form.description.id_for_label}}" class="block text-sm font-medium text-gray-700 w-1/3">Descripcion</label>
                 <div class="mt-1 w-2/3">
@@ -82,7 +93,7 @@
                     </div>
                     {% endif %}
                 </div>
-            </div>    
+            </div>
 
             <div class="flex items-center space-x-4">
                 <label for="{{ form.notify_low_stock.id_for_label }}" class="block text-sm font-medium text-gray-700 w-1/3">Notificar Stock Bajo?</label>
@@ -90,7 +101,7 @@
                     {{ form.notify_low_stock }}
                     <span class="ml-2 text-xs text-gray-500 italic">Activar alerta para este producto</span>
                 </div>
-            </div>    
+            </div>
 
             <div class="flex items-center space-x-4">
                 <label for="{{ form.min_stock_threshold.id_for_label }}" class="block text-sm font-medium text-gray-700 w-1/3">Stock de Seguridad</label>
@@ -102,7 +113,7 @@
                     </div>
                     {% endif %}
                 </div>
-            </div>    
+            </div>
 
             <div class="flex items-center space-x-4">
                 <label for="{{ form.status.id_for_label}}" class="block text-sm font-medium text-gray-700 w-1/3">Estado *</label>
@@ -114,7 +125,7 @@
                     </div>
                     {% endif %}
                 </div>
-            </div>                    
+            </div>
         </div>
         <div class="flex justify-end space-x-4">
             <a href="{% url 'materials:materials_list' %}" class="bg-gray-300 text-gray-800 font-semibold py-2 px-6 rounded-lg transition-colors duration-300 hover:bg-gray-400">Cancelar</a>

@@ -543,7 +543,7 @@ const addLine = async (lineData = null) => {
 
         let margin = 0;
 
-        if (totalSale > 0) {
+        if (totalSale > 0 && totalCost > 0) {
             margin = ((totalSale - totalCost) / totalCost) * 100;
         }
 

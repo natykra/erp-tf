@@ -14,7 +14,7 @@ class MaterialForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['material_type'].required = False
+        #self.fields['material_type'].required = False
 
 class CsvUploadForm(forms.Form):
     csv_file=forms.FileField(

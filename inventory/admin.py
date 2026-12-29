@@ -10,6 +10,15 @@ class MovementTypeAdmin(admin.ModelAdmin):
 class InventoryStatusAdmin(admin.ModelAdmin):
     list_display = ('name', 'code')
 
+def has_add_permission(self, request):
+    return False
+
+def has_change_permission(self, request, obj=None):
+    return False
+
+def has_delete_permission(self, request, obj=None):
+    return False
+
 @admin.action(description='Recalcular Stock y PMP Histórico (USD)')
 def recalculate_stock(modeladmin, request, queryset):
     try:

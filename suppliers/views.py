@@ -16,6 +16,7 @@ from django.utils import timezone
 from core.models import Country, Currency, Status
 from purchases.models import PurchaseInvoice, PurchaseOrder, LinesPurchaseOrder
 from accounting.models import Payment
+from customers.views import convert_currency
 from users.models import UserRole
 from .forms import CsvUploadForm, SupplierForm
 from .models import Supplier
@@ -27,8 +28,8 @@ def suppliers_list(request):
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__suppliers'))['max_permission'] or 0
 
     if max_permission == 0:
-        return redirect('dashboard')
-    
+        return redirect('core:dashboard')
+
     suppliers_list = Supplier.objects.all()
 
     id_supplier = request.GET.get('id_supplier')
@@ -52,7 +53,7 @@ def suppliers_list(request):
             suppliers_list = suppliers_list.filter(status=status_obj)
         except Status.DoesNotExist:
             suppliers_list = suppliers_list.none()
-    
+
     if request.GET.get('export') == 'csv':
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = 'attachment; filename="proveedores.csv"'
@@ -84,7 +85,7 @@ def suppliers_list(request):
                 supplier.updated_at.strftime('%Y-%m-%d %H:%M:%S'),
             ])
         return response
-            
+
 
     paginator = Paginator(suppliers_list,10)
     page_number = request.GET.get('page')
@@ -104,8 +105,8 @@ def suppliers_list(request):
         'page_obj': page_obj,
         'all_statuses': all_statuses,
         'all_country': all_country,
-        'permissions': {'suppliers': max_permission},
-    }  
+        #'permissions': {'suppliers': max_permission},
+    }
 
     return render(request, 'suppliers/suppliers_list.html', context)
 
@@ -116,10 +117,10 @@ def supplier_create(request):
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__suppliers'))['max_permission'] or 0
 
     if max_permission == 1:
-        return redirect('suppliers')
+        return redirect('suppliers:suppliers_list')
     if max_permission == 0:
-        return redirect('dashboard')
-    
+        return redirect('core:dashboard')
+
     if request.method == 'POST':
         form = SupplierForm(request.POST)
         if form.is_valid():
@@ -130,9 +131,9 @@ def supplier_create(request):
 
             return redirect('suppliers:suppliers_list')
     else:
-        
+
         last_supplier = Supplier.objects.all().order_by('id_supplier').last()
-        
+
         if last_supplier and last_supplier.id_supplier:
             match = re.search(r'\d+', last_supplier.id_supplier)
             if match:
@@ -146,7 +147,7 @@ def supplier_create(request):
         form = SupplierForm(initial={'id_supplier': suggested_id})
 
     return render (request, 'suppliers/supplier_form.html', {'form': form})
-    
+
 @login_required
 def supplier_edit(request,pk):
 
@@ -155,10 +156,10 @@ def supplier_edit(request,pk):
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__suppliers'))['max_permission'] or 0
 
     if max_permission == 1:
-        return redirect('suppliers')
+        return redirect('suppliers:suppliers_list')
     if max_permission == 0:
-        return redirect('dashboard')
-    
+        return redirect('core:dashboard')
+
     if request.method == 'POST':
         form = SupplierForm(request.POST, instance=supplier)
         if form.is_valid():
@@ -169,25 +170,25 @@ def supplier_edit(request,pk):
 
     context = {
         'form':form,
-        'supplier': supplier, 
+        'supplier': supplier,
     }
 
     return render(request, 'suppliers/supplier_form.html', context)
 
 @login_required
 def supplier_delete(request,pk):
-    
+
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__suppliers'))['max_permission'] or 0
 
     if max_permission > 2:
         return redirect('suppliers:suppliers_list')
-    
+
     supplier = get_object_or_404(Supplier,pk=pk)
 
     if request.method == 'POST':
         supplier.delete()
         return redirect('suppliers:suppliers_list')
-    
+
     return redirect('suppliers:suppliers_list')
 
 
@@ -197,7 +198,7 @@ def supplier_bulk_create(request):
     max_permission = UserRole.objects.filter(user_id=request.user).aggregate(max_permission=models.Max('role__suppliers'))['max_permission'] or 0
 
     if max_permission < 2:
-        return redirect('suppliers:supplier_list')
+        return redirect('suppliers:suppliers_list')
 
     if request.method == 'POST':
         form = CsvUploadForm(request.POST,request.FILES)
@@ -205,7 +206,7 @@ def supplier_bulk_create(request):
         if form.is_valid():
             csv_file = request.FILES['csv_file']
 
-            status_map = {s.name.strip().lower(): s for s in Status.objects.all()}        
+            status_map = {s.name.strip().lower(): s for s in Status.objects.all()}
             country_map = {c.symbol.strip().lower(): c for c in Country.objects.all()}
             country_map.update({c.name.strip().lower(): c for c in Country.objects.all()})
             currency_map = {curr.symbol.strip().lower(): curr for curr in Currency.objects.all()}
@@ -219,7 +220,7 @@ def supplier_bulk_create(request):
                     data_set = csv_file.read().decode('ISO-8859-1')
                 except Exception as e:
                     return render(request, 'suppliers/supplier_bulk_upload.html', {'form':form})
-                
+
             io_string = io.StringIO(data_set)
             first_line = io_string.readline()
             dialect = ';' if ';' in first_line else ','
@@ -291,7 +292,7 @@ def supplier_bulk_create(request):
                         'errors': {'status':f'Status "{status_value}" not found or invalid.'}
                     })
                     continue
-                
+
 
                 s_form = SupplierForm(form_data)
 
@@ -332,9 +333,9 @@ def supplier_bulk_create(request):
             }
 
             return render(request, 'suppliers/supplier_bulk_upload.html', context)
-        
+
         return render(request, 'suppliers/supplier_bulk_upload.html', {'form':form})
-    
+
     else:
 
         form = CsvUploadForm()
@@ -343,10 +344,10 @@ def supplier_bulk_create(request):
 @login_required
 def download_template_suppliers(request):
 
-    header_fields = ['name', 'legal_name', 'tax_id', 'country', 'state_province', 
+    header_fields = ['name', 'legal_name', 'tax_id', 'country', 'state_province',
                      'zip_code', 'contact_name', 'contact_role', 'category', 'payment_terms', 'currency',
                     'status']
-    
+
     response = HttpResponse(content_type = 'text/csv')
     response['Content-Disposition'] = 'attachment; filename="proveedores_template.csv"'
 
@@ -358,22 +359,28 @@ def download_template_suppliers(request):
 @login_required
 def supplier_account_detail(request, supplier_id):
     supplier = get_object_or_404(Supplier, id_supplier=supplier_id)
-    target_currency = supplier.currency # Moneda base del proveedor
+    target_currency = supplier.currency
     today = timezone.now().date()
-    
+
     invoices = PurchaseInvoice.objects.filter(
         id_purchase_order__id_supplier=supplier
-    ).select_related('id_purchase_order')
+    ).select_related('id_purchase_order', 'currency_invoice')
 
     payments = Payment.objects.filter(
-        id_supplier=supplier, 
+        id_supplier=supplier,
         payment_type='Supplier'
-    )
+    ).select_related('currency')
 
     movements = []
 
     for inv in invoices:
-        debit = Decimal(str(inv.total_amount))
+        #debit = Decimal(str(inv.total_amount))
+        debit = convert_currency(
+            inv.total_amount,
+            inv.currency_invoice,
+            target_currency,
+            inv.id_purchase_order.exchange_rate
+        )
         movements.append({
             'date': inv.invoice_date,
             'label': f"Orden de Compra: {inv.id_purchase_order.id_purchase_order}",
@@ -385,12 +392,17 @@ def supplier_account_detail(request, supplier_id):
 
     from accounting.models import PaymentDetail
     for pay in payments:
-        # Obtener los medios de pago asociados (Efectivo, Transferencia, etc.)
         details = PaymentDetail.objects.filter(payment=pay)
         methods_list = list(set(detail.method for detail in details))
         methods_str = ", ".join(methods_list) if methods_list else "No especificado"
-        
-        credit = Decimal(str(pay.total_amount))
+
+        #credit = Decimal(str(pay.total_amount))
+        credit = convert_currency(
+            pay.total_amount,
+            pay.currency,
+            target_currency,
+            pay.exchange_rate
+        )
         movements.append({
             'date': pay.payment_date,
             'label': f"Pago ({methods_str})",

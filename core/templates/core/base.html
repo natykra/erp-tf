@@ -1,95 +1,482 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device.width, initial-scale=1.0">
-    <title>{% block title %}ERP Optica Global{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% block title %}ERP Clarivisión{% endblock %}
+    </title>
+
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+
+
+        :root {
+            --green-dark: #14532d;
+            --green-primary: #166534;
+            --green-medium: #15803d;
+            --green-light: #dcfce7;
+            --green-soft: #f0fdf4;
+            --green-hover: #bbf7d0;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #86efac;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4ade80;
+        }
+
+
+        .sidebar {
+            background: linear-gradient(
+                180deg,
+                var(--green-dark) 0%,
+                var(--green-primary) 100%
+            );
+        }
+
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-item:hover {
+            background-color: rgba(255, 255, 255, 0.12);
+            transform: translateX(2px);
+        }
+
+        .sidebar-item.active {
+            background-color: rgba(255, 255, 255, 0.16);
+        }
+
+        /* Contenido */
+        .main-content {
+            min-height: 100vh;
+        }
+
+
+        .bg-blue-500,
+        .bg-blue-600,
+        .bg-blue-700,
+        .bg-blue-800,
+        .bg-blue-900 {
+            background-color: var(--green-primary) !important;
+        }
+
+        .hover\:bg-blue-600:hover,
+        .hover\:bg-blue-700:hover,
+        .hover\:bg-blue-800:hover {
+            background-color: var(--green-dark) !important;
+        }
+
+        .text-blue-500,
+        .text-blue-600,
+        .text-blue-700,
+        .text-blue-800,
+        .text-blue-900 {
+            color: var(--green-primary) !important;
+        }
+
+        .border-blue-500,
+        .border-blue-600,
+        .border-blue-700 {
+            border-color: var(--green-medium) !important;
+        }
+
+        .bg-blue-50,
+        .bg-blue-100 {
+            background-color: var(--green-soft) !important;
+        }
+
+        .text-blue-100 {
+            color: #bbf7d0 !important;
+        }
+
+        .bg-\[\#233b6e\] {
+            background-color: var(--green-dark) !important;
+        }
+
+        .hover\:bg-\[\#1a2c53\]:hover {
+            background-color: #052e16 !important;
+        }
+
+        .text-\[\#233b6e\] {
+            color: var(--green-primary) !important;
+        }
+
+        .focus\:ring-\[\#233b6e\]:focus {
+            --tw-ring-color: var(--green-medium) !important;
+        }
+    </style>
 </head>
-<body class="bg-gray-100 font-sans">
 
-    <nav class="bg-[#233b6e] text-white shadow-md">
-        <div class="container mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
 
-            <a href="{% url 'core:dashboard' %}" class="text-2xl font-bold rounded-lg px-2 py-1 transition-all hover:bg-white/10">
-                <img src="{% static 'img/optica_global.svg' %}" alt="ERP Optica Global" class="h-8 w-8">
-                <span>ERP Optica Global</span>
-            </a>
+<body class="bg-gray-50 font-sans text-gray-800">
 
-            <div class="relative w-full md:w-1/2">
-                <input type="text" id="transaction-input" class="w-full bg-white/20 text-white rounded-full py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-white/50 placeholder-gray-300">
+    <div class="flex min-h-screen">
+
+
+        <aside
+            id="sidebar"
+            class="sidebar fixed left-0 top-0 z-40 h-screen w-56 text-white shadow-xl
+                    transform transition-transform duration-300 -translate-x-full md:translate-x-0">
+
+
+            <div class="flex items-center gap-3 px-6 py-4 border-b border-white/10">
+
+                <img
+                    src="{% static 'img/logo-clarivision.png' %}"
+                    alt="Clarivisión - Distribuidora de Armazones"
+                    class="h-12 w-auto object-contain"
+                >
+
             </div>
 
-            <div class="flex items-center space-x-6">
-                <div id="nav-links-desktop" class="hidden md:flex space-x-6">
 
-                </div>
+            <div class="px-4 py-5 border-b border-white/10">
 
-                <div class="relative">
-                    <button id="user-menu-button" class="flex items-center space-x-2 text-lg font-medium transition-all hover:bg-white/10 p-2 rounded-lg">
-                        <span>{{ user.first_name|default:user.username}}</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"></svg>
-                    </button>
-                    <div id="user-menu-dropdown" class="user-dropdown-menu absolute right-0 mt-2 w-48 bg-white text-gray-800 rounded-md shadow-lgpy-1 z-50" **hidden**>
-                        <a href="#perfil" class="flex item-center px-4 py-2 hover:bg-gray-200">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-user"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
-                            <span class="ml-2">Perfil</span>
-                        </a>
-                        <a href="{% url 'core:help' %}" class="flex items-center text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-all">
-                            <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            Ayuda
-                        </a>
-                        <a href="{% url 'logout' %}" class="flex item-center px-4 py-2 hover:bg-gray-200">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-                            <span class="ml-2">Salir</span>
-                        </a>
+                <div class="flex items-center gap-3">
+
+                    <div
+                        class="h-11 w-11 rounded-full bg-white/15
+                               flex items-center justify-center
+                               text-lg font-bold"
+                    >
+                        {{ user.first_name|default:user.username|first|upper }}
+                    </div>
+
+                    <div class="min-w-0">
+
+                        <p class="font-semibold truncate">
+                            {{ user.first_name|default:user.username }}
+                        </p>
+
+                        {% if user.email %}
+                            <p class="text-xs text-green-100 truncate">
+                                {{ user.email }}
+                            </p>
+                        {% else %}
+                            <p class="text-xs text-green-100">
+                                Usuario
+                            </p>
+                        {% endif %}
 
                     </div>
+
                 </div>
+
+                <div class="mt-4 flex gap-2">
+
+                    <a
+                        href="{% url 'logout' %}"
+                        class="sidebar-item flex-1 flex items-center justify-center
+                            gap-2 rounded-lg px-3 py-2
+                            text-sm text-green-50"
+                    >
+                        <svg
+                            class="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" x2="9" y1="12" y2="12"/>
+                        </svg>
+
+                        Cerrar sesión
+                        </a>
+
+                </div>
+
+
+
             </div>
 
-            <div class="hamburger-menu space-y-2 md:hidden cursor-pointer" id="hamburger-btn">
-                <span></span>
-                <span></span>
-                <span></span>
+
+            <nav class="px-4 py-4 pb-24">
+
+                <a
+                    href="{% url 'core:dashboard' %}"
+                    class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2 mb-4
+                        text-sm font-semibold bg-white/10"
+                >
+                    <svg
+                        class="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h12a1 1 0 001-1V10"
+                    />
+                    </svg>
+
+                    <span>Menú principal</span>
+                </a>
+
+                <p
+                    class="px-3 mb-3 text-xs font-semibold
+                        uppercase tracking-wider text-green-200"
+                >
+                    Módulos
+                </p>
+
+            <div class="flex flex-col gap-1">
+
+                {% if permissions.materials > 0 %}
+                <a href="{% url 'materials:materials_list' %}"
+                    class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+                    <span>💎</span>
+                    <span>Productos</span>
+                </a>
+                {% endif %}
+
+                {% if permissions.suppliers > 0 %}
+                <a href="{% url 'suppliers:suppliers_list' %}"
+                    class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+                    <span>🚚</span>
+                    <span>Proveedores</span>
+                </a>
+                {% endif %}
+
+                {% if permissions.purchases > 0 %}
+                <a href="{% url 'purchases:purchase_order_list' %}"
+                    class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+                    <span>🛒</span>
+                    <span>Compras</span>
+                </a>
+                {% endif %}
+
+                {% if permissions.inventory > 0 %}
+                <a href="{% url 'inventory:movement_list' %}"
+                    class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+                    <span>📦</span>
+                    <span>Inventario</span>
+                </a>
+                {% endif %}
+
+                {% if permissions.customers > 0 %}
+                <a href="{% url 'customers:customers_list' %}"
+                    class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+                    <span>👥</span>
+                    <span>Clientes</span>
+                </a>
+                {% endif %}
+
+                {% if permissions.sales > 0 %}
+                <a href="{% url 'sales:sale_order_list' %}"
+                    class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+                    <span>📈</span>
+                    <span>Ventas</span>
+                </a>
+                {% endif %}
+
+                {% if permissions.accounting > 0 %}
+                <a href="{% url 'accounting:payment_add' %}"
+                    class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+                    <span>💰</span>
+                    <span>Pagos</span>
+                </a>
+                {% endif %}
+
+                {% if permissions.reporting > 0 %}
+                <a href="{% url 'reporting:dashboard_reporting' %}"
+                    class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+                    <span>📊</span>
+                    <span>Reporting</span>
+                </a>
+                {% endif %}
+
             </div>
+
+            </nav>
+
+
+            <div class="absolute bottom-0 left-0 right-0 px-4 pb-5">
+
+                <a
+                    href="{% url 'core:help' %}"
+                    class="sidebar-item flex items-center gap-3
+                           rounded-lg px-3 py-3 text-sm"
+                >
+
+                    <svg
+                        class="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M13 16h-1v-4h-1m1-4h.01
+                               M21 12a9 9 0 11-18 0
+                               9 9 0 0118 0z"
+                        />
+                    </svg>
+
+                    <span>Ayuda</span>
+
+                </a>
+
+            </div>
+
+        </aside>
+
+        <div class="main-content flex-1 md:ml-56 w-full">
+
+
+            <header
+                class="sticky top-0 z-30
+                       bg-white border-b border-gray-200
+                       shadow-sm"
+            >
+
+                <div
+                    class="px-4 md:px-8 py-4
+                           flex items-center gap-4"
+                >
+
+                    <button
+                        id="hamburger-btn"
+                        class="md:hidden p-2 rounded-lg
+                               text-gray-600 hover:bg-gray-100"
+                    >
+                        <svg
+                            class="w-6 h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16"
+                            />
+                        </svg>
+                    </button>
+
+                </div>
+
+            </header>
+
+
+            <main class="p-4 md:p-6 lg:p-8">
+
+                {% block content %}
+                {% endblock content %}
+
+            </main>
+
         </div>
 
-        <div id="mobile-menu" class="hidden md:hidden bg-[#233b6e] pb-4 px-4 text-center transition-all duration-300 ease-in-out">
-            <div id="nav-links-mobile" class="flex flex-col">
+    </div>
 
-            </div>
-            <div class="border-t border-gray-600 mt-4 pt-4">
-                <a href="#perfil" class="block py-2 text-lg font-medium transition-all hover:text-gray-300">Logout</a>
-            </div>
-        </div>
-    </nav>
-
-    <main class="container mx-auto p-3">
-        {% block content %}
-
-        {% endblock content %}
-    </main>
+    <div
+        id="sidebar-overlay"
+        class="hidden fixed inset-0 z-30
+               bg-black/40 md:hidden"
+    >
+    </div>
 
     <script src="{% static 'js/script.js' %}"></script>
 
+
     {% block extra_js %}
 
-<script>
+    <script>
+
         window.formatCurrency = function(value) {
+
             const num = parseFloat(value);
-            if (isNaN(num)) return value;
+
+            if (isNaN(num)) {
+                return value;
+            }
 
             return new Intl.NumberFormat('en-US', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             }).format(num);
+
         };
+
     </script>
 
     {% endblock extra_js %}
+
+
+    <script>
+
+        const hamburgerBtn =
+            document.getElementById('hamburger-btn');
+
+        const sidebar =
+            document.getElementById('sidebar');
+
+        const sidebarOverlay =
+            document.getElementById('sidebar-overlay');
+
+
+        function openSidebar() {
+
+            sidebar.classList.remove('-translate-x-full');
+
+            sidebarOverlay.classList.remove('hidden');
+
+        }
+
+
+        function closeSidebar() {
+
+            sidebar.classList.add('-translate-x-full');
+
+            sidebarOverlay.classList.add('hidden');
+
+        }
+
+        if (hamburgerBtn) {
+
+            hamburgerBtn.addEventListener(
+                'click',
+                openSidebar
+            );
+
+        }
+
+
+        if (sidebarOverlay) {
+
+            sidebarOverlay.addEventListener(
+                'click',
+                closeSidebar
+            );
+
+        }
+
+    </script>
+
 </body>
+
 </html>

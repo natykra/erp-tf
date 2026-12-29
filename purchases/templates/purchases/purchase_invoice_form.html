@@ -26,6 +26,7 @@ Imputacion por OC #{{ purchase_order.id_purchase_order }}
             <div class="flex items-center space-x-3">
                 <label for="invoice_date" class="text-sm font-medium text-gray-700 whitespace-nowrap w-24">Fecha *</label>
                 <input type="date" name="invoice_date" id="invoice_date" required
+                    min="{{ purchase_order.issue_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"
                     class="flex-grow px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus: ring-2 focus:ring-green-500">
             </div>
 
@@ -84,7 +85,7 @@ Imputacion por OC #{{ purchase_order.id_purchase_order }}
         </div>
 
         <hr class="my-6">
-        
+
         <div class="flex justify-end space-x-4 pt-6">
                 <a href="{% url 'purchases:purchase_order_detail' po_pk=purchase_order.pk %}" class="bg-gray-300 text-gray-800 font-semibold py-2 px-6 rounded-lg transition-colors duration-300 hover:bg-gray-400">
                     Cancelar
@@ -99,7 +100,7 @@ Imputacion por OC #{{ purchase_order.id_purchase_order }}
 
 <script>
 
-    
+
     window.addEventListener('DOMContentLoaded', function() {
         window.scrollTo(0,0);
         const form = document.getElementById('purchase-invoice-form');
@@ -109,7 +110,7 @@ Imputacion por OC #{{ purchase_order.id_purchase_order }}
         const updateLineTotal = (input) => {
             const row = input.closest('tr');
             const qty = parseFloat(input.value) || 0;
-            
+
             let priceRow = row.dataset.unitPrice || "0";
             let priceClean = priceRaw.replace(',', '.');
             const price = parseFloat(priceClean) || 0;
@@ -118,7 +119,7 @@ Imputacion por OC #{{ purchase_order.id_purchase_order }}
             const total = qty * price;
             const symbol = "{{ purchase_order.id_supplier.currency.symbol }}";
             totalDisplay.textContent = total.toFixed(2) + ' ' + symbol;
-            
+
             totalDisplay.textContent = total.toFixed(2) + '{{ purchase_order.id_supplier.currency_supplier.symbol }}';
             console.log(`Debug: Cantidad=${qty}, Precio=${price}, Total=${total}`);
         }
@@ -130,7 +131,7 @@ Imputacion por OC #{{ purchase_order.id_purchase_order }}
             });
             return totaltoInvoice >0;
         };
-        
+
         form.addEventListener('submit', async function (e) {
             e.preventDefault();
 
@@ -138,7 +139,7 @@ Imputacion por OC #{{ purchase_order.id_purchase_order }}
                 alert('Se debe ingresar al menos 1 cantidad mayor a 0.');
                 return;
             }
-            
+
             const poPk = form.querySelector('[name="po_pk"]').value;
             const invoiceDate = form.querySelector('[name="invoice_date"]').value;
             const csrftoken = form.querySelector('[name=csrfmiddlewaretoken]').value;
@@ -166,7 +167,7 @@ Imputacion por OC #{{ purchase_order.id_purchase_order }}
                         quantity_to_invoice: qtyToInvoice,
                     });
                 }
-            
+
             });
 
             if (!isValid) {

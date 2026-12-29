@@ -1,8 +1,7 @@
 from django.db import models
 from django.conf import settings
-from django.contrib.auth.models import User
-from core.models import Status, Currency
-from materials.models import Material, Linea
+from core.models import Currency
+from materials.models import Material
 from datetime import date
 from sales.models import LinesSaleOrder
 

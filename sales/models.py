@@ -2,7 +2,7 @@ from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from customers.models import Customer, Seller
-from materials.models import Material, Linea
+from materials.models import Material
 from core.models import Currency
 from decimal import Decimal
 

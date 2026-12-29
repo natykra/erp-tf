@@ -17,7 +17,7 @@ class Supplier(models.Model):
     category = models.CharField(max_length=150, null=True, blank=True,verbose_name='Category')
     payment_terms = models.CharField(max_length=150,null=True, blank=True, verbose_name='Payment terms')
     currency = models.ForeignKey(Currency,default=1,on_delete=models.PROTECT, verbose_name='Currency')
-     
+
     status = models.ForeignKey(Status,default=1, on_delete=models.PROTECT, verbose_name='Status')
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -43,15 +43,14 @@ class Supplier(models.Model):
                     self.id_supplier = f'SUPP-{last_number + 1:03d}'
                 except (IndexError, ValueError):
                     self.id_supplier = 'SUPP-001'
-        
+
         super(Supplier, self).save(*args,**kwargs)
 
     @property
     def display_name(self):
         return self.legal_name if self.legal_name else self.name
 
-        super().save(*args, **kwargs)
-    
+
     def __str__(self):
         return self.name
 

@@ -3,12 +3,11 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .forms import LoginForm
-from .models import UserRole, Role
 
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('core:dashboard')
-    
+
     if request.method == 'POST':
 
         form = LoginForm(request, data=request.POST)
@@ -26,11 +25,10 @@ def login_view(request):
         form = LoginForm()
 
     return render(request, 'users/login.html', {'form': form})
-    
+
 @login_required
 def logout_view(request):
     logout(request)
     messages.success(request,'You have successfully logged out.')
     return redirect('login')
 
-    

@@ -2,7 +2,6 @@ from decimal import Decimal
 
 from .models import Stock
 
-
 def get_current_wac(material):
 
     stock = (
